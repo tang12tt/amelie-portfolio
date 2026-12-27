@@ -987,6 +987,7 @@ let stops={},range=1,p=0,frame=0,active,view,look=null
 const poses={front:0,right:1.4,up:3.32,left:4.95,down:6.36}
 let lastStep=0,entrance='',shortcut=false
 let frontSince=0
+let mobileHoldUntil=0,mobileHoldTarget=''
 function startBio(toWork=false){
  if(entrance)return
  loadSectionBackdrop()
@@ -999,9 +1000,11 @@ function startBio(toWork=false){
  a.pause()
  if(a.currentTime!==0||a.ended)a.currentTime=0
  head.pause()
+ if(head.currentTime!==0)head.currentTime=0
  look=poses.front
  lastStep=0
  document.documentElement.style.overflow='hidden'
+ a.play().catch(()=>{})
  wake()
 }
 function finishBio(){
@@ -1010,6 +1013,10 @@ function finishBio(){
  document.documentElement.style.overflow=''
  p=stops.bio
  scrollTo(0,Math.round(range*p))
+ if(small.matches){
+  mobileHoldTarget='bio'
+  mobileHoldUntil=performance.now()+650
+ }
  wake()
 }
 a.addEventListener('ended',finishBio)
@@ -1021,6 +1028,7 @@ function startWork(){
  entrance='toWork'
  document.documentElement.style.overflow='hidden'
  b.currentTime=0
+ b.play().catch(()=>{})
  wake()
 }
 function finishWork(){
@@ -1029,6 +1037,10 @@ function finishWork(){
  document.documentElement.style.overflow=''
  p=stops.work
  scrollTo(0,Math.round(range*p))
+ if(small.matches){
+  mobileHoldTarget='work'
+  mobileHoldUntil=performance.now()+650
+ }
  wake()
 }
 b.addEventListener('ended',finishWork)
@@ -1188,6 +1200,14 @@ function render(){
  if(entrance==='rewind')return
  const target=clamp(scrollY/range)
  const {one,two,three,five}=stops
+ const mobileHold=small.matches&&mobileHoldTarget&&performance.now()<mobileHoldUntil
+ if(mobileHold){
+  const holdPosition=range*stops[mobileHoldTarget]
+  if(Math.abs(scrollY-holdPosition)>1)scrollTo({top:holdPosition,behavior:'instant'})
+ }else if(mobileHoldTarget){
+  mobileHoldTarget=''
+  mobileHoldUntil=0
+ }
  if(!entrance&&!shortcut&&active===head&&target>0)startBio()
  if(!entrance&&target<p-.0001){
    if(view==='end'&&target>0){jumpTo('work');return}
@@ -1195,7 +1215,7 @@ function render(){
    if((view==='work'||view==='preview')&&target<stops.work-.0001){jumpTo('bio');return}
  }
  if(!entrance&&view==='bio'&&target>p+.0001&&target>stops.bio+.0001)startWork()
- if(!entrance&&(view==='work'||view==='preview')&&target>stops.work+.0002&&target>p+.0001)startEnd()
+ if(!entrance&&!mobileHold&&(view==='work'||view==='preview')&&target>stops.work+.0002&&target>p+.0001)startEnd()
  if(entrance==='align'){
    // Seeking temporarily lowers readyState. Wait for the actual front frame.
    if(head.error||(!head.seeking&&head.readyState>=2&&head.currentTime<.016)){
@@ -1239,7 +1259,7 @@ function render(){
  if(active!==v){
    if(active)active.pause()
    active=v
-   if(v===b&&entrance==='toWork')b.play().catch(finishWork)
+   if(v===b&&entrance==='toWork')b.play().catch(()=>{if(b.error)finishWork()})
    all('#film video').forEach(el=>el.classList.toggle('on',el===v))
    if(v===c&&entrance==='toEnd'){
      if(c.error||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent))playFallback()
