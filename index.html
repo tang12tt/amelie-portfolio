@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Amelie. — 设计作品集</title>
+<link rel="preload" as="image" href="intro-background.png" fetchpriority="high">
+<link rel="preload" as="image" href="amelie-front.png" fetchpriority="high">
 <style>
 *{box-sizing:border-box}
 :root{--paper:#fff5e8;--gap:4.3vw;--soft:#f5e7f0d9;--pink:#ffbcd9}
 body{margin:0;background:#180c22;color:var(--paper);font:clamp(14px,1.08vw,21px)/1.85 Arial,"PingFang SC","Microsoft YaHei",sans-serif;height:1512.5vh;overflow-x:hidden}
 button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--pink);outline-offset:5px}
-main,#film,section,video,.plate{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
-main{background:#1d0d29 url("purple-stage-background.png") center/cover;isolation:isolate}
-video,.plate{object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
+main,#film,section,video,.shot,.plate{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+main{background:#1d0d29 center/cover;isolation:isolate}
+main.preloading{background-image:url("purple-stage-background.png")}
+video,.shot,.plate{object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
+html.touch-pages,html.touch-pages body{height:100%;overflow:hidden;overscroll-behavior:none}
+.touch-pages main:not(.rewinding) #film:not(.handoff) #intro:not(.on){visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .on{opacity:1}
 #film{--focus:50%}
 #artist{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:86% center;opacity:0;transform-origin:right bottom;transition:opacity .38s,transform .85s ease,filter .85s;pointer-events:none}
@@ -127,10 +132,11 @@ aside p{font-size:.88em}
 }
 /* Follow the slightly sloping bottom edge of the closed folder. */
 .folder-art::before{
- inset:0;background-image:url("smart-devices-folder-closed.png");
+ inset:0;
  transform-origin:50% 80.65%;transform:skewY(2deg) scaleY(-.58);
  mask-image:linear-gradient(transparent 63%,#0006 73%,black 82%);opacity:.35
 }
+.preloading .folder-art::before{background-image:url("smart-devices-folder-closed.png")}
 .folder small,#caption{position:relative}
 .folder small{display:block;margin-top:1.5vh}
 #preview{text-align:center;padding-top:10vh}
@@ -141,6 +147,7 @@ aside p{font-size:.88em}
 .spread>div{position:absolute;inset:0}
 .folder-film{pointer-events:none}
 .folder-film :is(img,video){width:100%;height:100%;position:static;display:block;mask-image:none;opacity:1}
+.folder-film [hidden]{display:none}
 .spread.ready .folder-film,.spread:not(.ready,.revealing) .cards,.spread:not(.revealing) .glint{display:none}
 .spread.revealing{transform:scale(var(--breath));transition:none;isolation:isolate}
 .revealing .folder-film{
@@ -173,10 +180,11 @@ aside p{font-size:.88em}
 .spread .case,.spread::before{left:18.8%;top:61.9%;width:61.2%}
 .spread .case{filter:drop-shadow(0 12px 14px #19082666)}
 .spread::before{
- aspect-ratio:2448/762;background-image:url("folder-case.png");
+ aspect-ratio:2448/762;
  transform:scaleY(-.48);mask-image:linear-gradient(transparent 60%,#0006 81%,black);
  opacity:0;transition:opacity .35s
 }
+.preloading .spread::before{background-image:url("folder-case.png")}
 .spread:is(.revealing,.ready)::before{opacity:.34;transition:opacity .8s ease}
 .spread .face{left:35.9%;top:37.4%;width:24.4%;pointer-events:none}
 .spread::after{content:"";position:absolute;inset:0;z-index:4;clip-path:polygon(36% 61%,39% 47%,43% 40%,48% 37%,53% 40%,57% 48%,60% 60%,57% 68%,39% 68%)}
@@ -389,7 +397,7 @@ html{scrollbar-gutter:stable;overflow-x:hidden}
 header{top:max(2.6%,env(safe-area-inset-top))}
 nav{margin:0;gap:2.6vw;position:static;transform:none;font-size:clamp(10px,3.1vw,15px)}
 .logo{font-size:clamp(19px,5.8vw,28px)}
-video{height:64%;top:7%;object-position:var(--focus) center;mask-image:linear-gradient(transparent,#000 10% 74%,transparent)}
+video,.shot{height:64%;top:7%;object-position:var(--focus) center;mask-image:linear-gradient(transparent,#000 10% 74%,transparent)}
 #bioStill{height:64%;top:7%}
 #reflection{top:calc(7% + 55.65% + var(--down,0px));height:5vh}
 #reflection img{width:max(83.333vw,92.9vh);height:max(47.84vw,53.333vh);left:calc(80% + 20px);transform-origin:86% 94.3%;transform:translate(-86%,-94.3%) translateX(.988%) scale(1.026,-.73)}
@@ -461,27 +469,27 @@ footer{bottom:2%;gap:1em;font-size:9px}
 <body>
 <main>
 <div id="film">
-<video id="intro" poster="amelie-front.png" class="on" autoplay loop muted playsinline preload="auto">
+<video id="intro" poster="amelie-front.png" class="on" autoplay loop muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto">
 <source src="amelie-head-alpha.webm" type="video/webm; codecs=vp8">
 <source src="amelie-head.mp4" type="video/mp4">
 <source src="intro-head-turn.mp4" type="video/mp4">
 </video>
-<video id="first" src="intro-to-bio.mp4" muted playsinline preload="auto"></video>
+<img id="first" class="shot" data-video="intro-to-bio.mp4" data-animation="intro-to-bio.webp" alt="">
 <div id="bioStill" aria-hidden="true">
-<img src="amelie-bio.png" alt="">
-<img id="bioHD" src="amelie-bio-pose.png" fetchpriority="high" alt="">
+<img data-src="amelie-bio.png" alt="">
+<img id="bioHD" data-src="amelie-bio-pose.png" alt="">
 </div>
-<div id="reflection" aria-hidden="true"><img src="amelie-bio-pose.png" alt=""></div>
-<video id="second" src="bio-to-projects.mp4" muted playsinline preload="auto"></video>
-<img id="artist" src="amelie-artist.png" alt="">
+<div id="reflection" aria-hidden="true"><img data-src="amelie-bio-pose.png" alt=""></div>
+<img id="second" class="shot" data-video="bio-to-projects.mp4" data-animation="bio-to-projects.webp" alt="">
+<img id="artist" data-src="amelie-artist.png" alt="">
 <div id="universe">
-<img class="match" src="amelie-artist.png" alt="">
-<video id="third" src="amelie-universe.webm" muted playsinline preload="auto" disablepictureinpicture></video>
-<img class="motion" hidden alt="">
-<img class="mirror" src="amelie-universe.png" alt="">
+<img class="match" data-src="amelie-artist.png" alt="">
+<img id="third" class="shot" data-video="amelie-universe.webm" data-animation="amelie-universe.webp" alt="">
+<img class="motion" data-animation="amelie-universe.webp" hidden alt="">
+<img class="mirror" data-src="amelie-universe.png" alt="">
 <div class="still">
-<img src="amelie-universe.png" alt="Amelie 与环绕她的设计工具">
-<img class="aura" src="amelie-tools-icons.png" alt="">
+<img data-src="amelie-universe.png" alt="Amelie 与环绕她的设计工具">
+<img class="aura" data-src="amelie-tools-icons.png" alt="">
 </div>
 </div>
 </div>
@@ -535,18 +543,18 @@ footer{bottom:2%;gap:1em;font-size:9px}
   </div></section>
 <section id="work"><div class="copy"><div class="label"><b>02</b> The portfolio / 作品文件夹</div><h2>My portfolio.</h2><p>把屏幕内外的奇思妙想，装进我的文件夹。</p></div>
 <button class="folder" data-go="preview" aria-label="打开 Amelie 作品文件夹">
-<span class="folder-art"><img alt="" src="smart-devices-folder-closed.png"></span>
+<span class="folder-art"><img alt="" data-src="smart-devices-folder-closed.png"></span>
 <small>↗　点击打开 · 查看作品</small></button></section>
 <section id="preview"><button id="back" data-go="work">← 返回文件夹</button><h2>A folder full of ideas.</h2>
-<div class="spread"><div class="folder-film"><img hidden alt=""></div>
+<div class="spread"><div class="folder-film"><img data-animation="amelie-folder.webp" hidden alt=""></div>
 <div class="cards" inert>
-<button class="mobile" data-category="mobile" aria-label="移动应用"><img src="mobile-apps-card.png" alt=""></button>
-<button class="desktop" data-category="desktop" aria-label="桌面网页"><img src="desktop-web-card.png" alt=""></button>
-<button class="hardware" data-category="hardware" aria-label="智能硬件"><img src="smart-devices-card.png" alt=""></button>
-<button class="brand" data-category="brand" aria-label="品牌平面"><img src="brand-design-card.png" alt=""></button>
-<img class="detail stickers" src="sparkle-like-decor.png" alt="">
-<img class="detail case" src="folder-case.png" alt="">
-<img class="detail face" src="amelie-half-body.png" alt=""></div></div>
+<button class="mobile" data-category="mobile" aria-label="移动应用"><img data-src="mobile-apps-card.png" alt=""></button>
+<button class="desktop" data-category="desktop" aria-label="桌面网页"><img data-src="desktop-web-card.png" alt=""></button>
+<button class="hardware" data-category="hardware" aria-label="智能硬件"><img data-src="smart-devices-card.png" alt=""></button>
+<button class="brand" data-category="brand" aria-label="品牌平面"><img data-src="brand-design-card.png" alt=""></button>
+<img class="detail stickers" data-src="sparkle-like-decor.png" alt="">
+<img class="detail case" data-src="folder-case.png" alt="">
+<img class="detail face" data-src="amelie-half-body.png" alt=""></div></div>
 <p aria-live="polite" id="caption">选择一张卡片，预览设计方向</p>
 <div id="mobile-projects" class="project-view" aria-hidden="true" inert>
 <div class="project-scroll">
@@ -560,26 +568,26 @@ footer{bottom:2%;gap:1em;font-size:9px}
   <p class="detail-error" role="status" hidden>图片加载失败</p>
  </div>
  <button id="mobile-detail-close" class="detail-close" type="button" aria-label="关闭项目详情" autofocus>
-  <img src="ui-icons/close.svg" alt="">
+  <img data-src="ui-icons/close.svg" alt="">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
  </button>
  <button id="mobile-detail-prev" class="detail-nav prev" type="button" aria-label="上一张"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4.6 6.9 12l9.1 7.4z"/></svg></button>
  <button id="mobile-detail-next" class="detail-nav next" type="button" aria-label="下一张"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.6 17.1 12 8 19.4z"/></svg></button>
  <div class="detail-toolbar" role="group" aria-label="图片工具">
   <div class="detail-pages">
-   <button id="detail-tool-prev" class="detail-tool" type="button" aria-label="上一张"><img src="ui-icons/previous-disabled.svg" alt=""><img src="ui-icons/previous.svg" alt=""></button>
+   <button id="detail-tool-prev" class="detail-tool" type="button" aria-label="上一张"><img data-src="ui-icons/previous-disabled.svg" alt=""><img data-src="ui-icons/previous.svg" alt=""></button>
    <span id="mobile-detail-count" class="detail-count" aria-live="polite"></span>
-   <button id="detail-tool-next" class="detail-tool" type="button" aria-label="下一张"><img src="ui-icons/next-disabled.svg" alt=""><img src="ui-icons/next.svg" alt=""></button>
+   <button id="detail-tool-next" class="detail-tool" type="button" aria-label="下一张"><img data-src="ui-icons/next-disabled.svg" alt=""><img data-src="ui-icons/next.svg" alt=""></button>
   </div>
   <div class="detail-zoom">
-   <button id="detail-zoom-out" class="detail-tool" type="button" aria-label="缩小"><img src="ui-icons/zoom-out-disabled.svg" alt=""><img src="ui-icons/zoom-out.svg" alt=""></button>
+   <button id="detail-zoom-out" class="detail-tool" type="button" aria-label="缩小"><img data-src="ui-icons/zoom-out-disabled.svg" alt=""><img data-src="ui-icons/zoom-out.svg" alt=""></button>
    <span id="detail-percent" class="detail-percent"></span>
-   <button id="detail-zoom-in" class="detail-tool" type="button" aria-label="放大"><img src="ui-icons/zoom-in-disabled.svg" alt=""><img src="ui-icons/zoom-in.svg" alt=""></button>
-   <button id="detail-size" class="detail-tool" type="button" aria-label="原始尺寸"><img src="ui-icons/fit-window.svg" alt=""></button>
+   <button id="detail-zoom-in" class="detail-tool" type="button" aria-label="放大"><img data-src="ui-icons/zoom-in-disabled.svg" alt=""><img data-src="ui-icons/zoom-in.svg" alt=""></button>
+   <button id="detail-size" class="detail-tool" type="button" aria-label="原始尺寸"><img data-src="ui-icons/fit-window.svg" alt=""></button>
   </div>
   <div class="detail-actions">
-   <button id="detail-rotate" class="detail-tool" type="button" aria-label="旋转图片"><img src="ui-icons/rotate.svg" alt=""></button>
-   <a id="detail-download" class="detail-tool" aria-label="下载" download><img src="ui-icons/download.svg" alt=""></a>
+   <button id="detail-rotate" class="detail-tool" type="button" aria-label="旋转图片"><img data-src="ui-icons/rotate.svg" alt=""></button>
+   <a id="detail-download" class="detail-tool" aria-label="下载" download><img data-src="ui-icons/download.svg" alt=""></a>
   </div>
  </div>
 </dialog>
@@ -591,17 +599,98 @@ footer{bottom:2%;gap:1em;font-size:9px}
 </main>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
-const [head,a,b,c]=all('#film video'),film=$('#film'),foot=$('footer')
+const head=$('#intro'),film=$('#film'),foot=$('footer'),stage=$('main')
 const small=matchMedia('(max-aspect-ratio:6/5)'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
+// Choose once per visit so rotating a phone never swaps the animation mid-shot.
+const touchPages=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|MiuiBrowser/i.test(navigator.userAgent)
+document.documentElement.classList.toggle('touch-pages',touchPages)
 const clamp=x=>Math.min(1,Math.max(0,x))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
-const spread=$('.spread'),folderImage=$('.spread img')
-const folderClip=document.createElement('video')
-folderClip.muted=true
-folderClip.playsInline=true
-folderClip.preload='auto'
-folderClip.src='amelie-folder.webm'
-folderImage.parentElement.append(folderClip)
+const spread=$('.spread'),folderImage=$('.folder-film img')
+function inlineVideo(file){
+ const video=document.createElement('video')
+ video.muted=video.playsInline=video.disablePictureInPicture=video.disableRemotePlayback=true
+ video.preload='auto'
+ video.dataset.video=file
+ return video
+}
+// Mobile browsers can insert a native player over even an invisible video.
+const [a,b,c]=all('#film .shot').map(img=>{
+ if(touchPages)return img
+ const video=inlineVideo(img.dataset.video)
+ video.id=img.id
+ video.className=img.className
+ img.replaceWith(video)
+ return video
+})
+const folderClip=touchPages?null:inlineVideo('amelie-folder.webm')
+if(folderClip)folderImage.after(folderClip)
+const useWebP=touchPages||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent)
+const animations=new Map()
+function preloadAnimation(img){
+ const file=img.dataset.animation
+ if(!animations.has(file)){
+   // A fresh URL for the cached bytes starts each replay at frame one.
+   const bytes=location.protocol==='file:'?loadStill(file).then(()=>null):
+     fetch(file,{priority:img===a?'auto':'low'}).then(r=>r.ok?r.blob():null).catch(()=>null)
+   animations.set(file,bytes)
+ }
+ return animations.get(file)
+}
+function loadStill(url){
+ return new Promise(resolve=>{
+   const img=new Image()
+   img.onload=img.onerror=()=>resolve()
+   img.src=url
+ })
+}
+let sectionsRequested=false
+function preloadSections(){
+ if(sectionsRequested)return
+ sectionsRequested=true
+ stage.classList.add('preloading')
+ const lastShot=touchPages?c:useWebP?motion:c
+ const clips=[a,b,lastShot,useWebP?folderImage:folderClip]
+ for(const clip of clips){
+   if(clip.dataset.animation)preloadAnimation(clip)
+   else clip.src=clip.dataset.video
+ }
+ for(const img of all('img[data-src]')){
+   img.decoding='async'
+   img.fetchPriority='low'
+   img.src=img.dataset.src
+   delete img.dataset.src
+ }
+ if(!reduce.matches)preloadReel()
+}
+// A blocked autoplay must not delay the rest of the portfolio.
+function afterIntroPaint(){
+ requestAnimationFrame(()=>requestAnimationFrame(preloadSections))
+}
+function startImage(img,onStart,onFail){
+ stopImage(img)
+ const timeout=setTimeout(fail,12000)
+ let objectURL
+ function release(){
+   clearTimeout(timeout)
+   img.onload=img.onerror=null
+   if(objectURL)URL.revokeObjectURL(objectURL)
+   delete img.cancelAnimation
+ }
+ function fail(){release();onFail()}
+ img.cancelAnimation=release
+ preloadAnimation(img).then(blob=>{
+   if(img.cancelAnimation!==release)return
+   img.onload=()=>{release();onStart()}
+   img.onerror=fail
+   if(blob)objectURL=URL.createObjectURL(blob)
+   img.src=objectURL||img.dataset.animation
+ })
+}
+function stopImage(img){
+ img.cancelAnimation?.()
+ img.removeAttribute('src')
+}
 // A tinted copy of the transparent layers confines the light to their silhouettes.
 const cards=$('.spread .cards'),glint=cards.cloneNode(true)
 glint.className='glint'
@@ -931,20 +1020,19 @@ function showCards(){
 }
 function fallbackFolder(){
  if(!opened)return
- folderClip.hidden=true
+ if(folderClip)folderClip.hidden=true
  folderImage.hidden=false
- folderImage.src='amelie-folder.webp'
- folderTimer=setTimeout(showCards,3970)
+ startImage(folderImage,()=>{folderTimer=setTimeout(showCards,3970)},showCards)
 }
-folderClip.onended=showCards
+if(folderClip)folderClip.onended=showCards
 function openFolder(){
- if(opened||view!=='work')return
+ if(opened||entrance||view!=='work')return
  opened=true
  folderImage.hidden=true
- folderClip.hidden=false
  if(reduce.matches)showCards()
- else if(!folderClip.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent))fallbackFolder()
+ else if(useWebP)fallbackFolder()
  else{
+   folderClip.hidden=false
    folderClip.currentTime=0
    folderClip.play().catch(e=>{if(e.name!=='AbortError')fallbackFolder()})
  }
@@ -956,78 +1044,68 @@ function closeFolder(){
  clearTimeout(folderTimer)
  cancelAnimationFrame(revealFrame)
  cards.inert=true
- folderClip.pause()
+ folderClip?.pause()
+ stopImage(folderImage)
  spread.classList.remove('ready','revealing')
  wake()
 }
 let stops={},range=1,p=0,frame=0,active,view,look=null
 const poses={front:0,right:1.4,up:3.32,left:4.95,down:6.36}
-let lastStep=0,entrance='',shortcut=false
-let frontSince=0
-let mobileHoldUntil=0,mobileHoldTarget=''
-function startBio(toWork=false){
+const universe=$('#universe'),motion=$('#universe .motion'),artist=$('#artist')
+const shotLength=5.042
+let lastStep=0,entrance='',frontSince=0,origin=null,webpStart=0
+function beginTransition(name){
+ preloadSections()
+ for(const img of all('#film img[data-animation]'))img.cancelAnimation?.()
+ webpStart=0
+ entrance=name
+ document.documentElement.style.overflow='hidden'
+ wake()
+}
+function finishTransition(name,dest){
+ if(entrance!==name)return
+ entrance=''
+ document.documentElement.style.overflow=''
+ p=stops[dest]
+ if(!touchPages)scrollTo(0,Math.round(range*p))
+ wake()
+}
+function finishBio(){finishTransition('playing','bio')}
+function finishWork(){finishTransition('toWork','work')}
+function finishEnd(){finishTransition('toEnd','end')}
+function playMotion(img,finish){
+ startImage(img,()=>{webpStart=performance.now();wake()},finish)
+}
+function elapsed(clip){
+ if(clip instanceof HTMLVideoElement&&(clip!==c||motion.hidden))return clip.currentTime
+ return webpStart?(performance.now()-webpStart)/1000:0
+}
+function startBio(){
  if(entrance)return
- shortcut=toWork
- frontSince=0
- entrance='align'
+ beginTransition(touchPages?'playing':'align')
+ frontSince=performance.now()
  film.classList.add('handoff')
- a.pause()
- if(a.currentTime!==0||a.ended)a.currentTime=0
  head.pause()
  if(head.currentTime!==0)head.currentTime=0
  look=poses.front
  lastStep=0
- document.documentElement.style.overflow='hidden'
- a.play().catch(()=>{})
- wake()
-}
-function finishBio(){
- if(entrance!=='playing')return
- entrance=''
- document.documentElement.style.overflow=''
- p=stops.bio
- scrollTo(0,Math.round(range*p))
- if(small.matches){
-  mobileHoldTarget='bio'
-  mobileHoldUntil=performance.now()+650
+ if(touchPages)playMotion(a,finishBio)
+ else{
+   a.pause()
+   if(a.currentTime!==0||a.ended)a.currentTime=0
  }
- wake()
 }
-a.addEventListener('ended',finishBio)
 function startWork(){
- if(entrance)return
- entrance='toWork'
- document.documentElement.style.overflow='hidden'
- b.currentTime=0
- b.play().catch(()=>{})
- wake()
+ if(entrance==='toWork')return
+ beginTransition('toWork')
+ if(touchPages)playMotion(b,finishWork)
+ else b.currentTime=0
 }
-function finishWork(){
- if(entrance!=='toWork')return
- entrance=''
- document.documentElement.style.overflow=''
- p=stops.work
- scrollTo(0,Math.round(range*p))
- if(small.matches){
-  mobileHoldTarget='work'
-  mobileHoldUntil=performance.now()+650
- }
- wake()
-}
-b.addEventListener('ended',finishWork)
-const universe=$('#universe'),motion=$('#universe .motion'),artist=$('#artist')
-let origin=null,webpStart=0
 function playFallback(){
  if(entrance!=='toEnd'||!motion.hidden)return
  c.hidden=true
  motion.hidden=false
- motion.onload=()=>{if(entrance==='toEnd')webpStart=performance.now()}
- motion.onerror=finishEnd
- motion.src='amelie-universe.webp'
-}
-function endTime(){
- if(motion.hidden)return c.currentTime
- return webpStart?(performance.now()-webpStart)/1000:0
+ playMotion(motion,finishEnd)
 }
 function placeEnd(t,done){
  const s=universe.style
@@ -1044,7 +1122,6 @@ function placeEnd(t,done){
 }
 function startEnd(){
  if(entrance==='toEnd'||view==='end')return
- if(!reduce.matches)prepareReel()
  origin=null
  if(view==='work'||view==='preview'){
    const r=artist.getBoundingClientRect()
@@ -1052,42 +1129,33 @@ function startEnd(){
    origin={x:r.left+(r.width-w)*.86+w/2,y:r.top+r.height/2,w,h}
  }
  universe.style.setProperty('--soften',opened?'5px':'0px')
- webpStart=0
  motion.hidden=true
- motion.removeAttribute('src')
+ stopImage(motion)
  c.hidden=false
  if(opened)closeFolder()
- shortcut=false
- entrance='toEnd'
- document.documentElement.style.overflow='hidden'
- if(c.currentTime>0)c.currentTime=0
- wake()
+ beginTransition('toEnd')
+ if(touchPages)playMotion(c,finishEnd)
+ else if(c.currentTime>0)c.currentTime=0
 }
-function finishEnd(){
- if(entrance!=='toEnd')return
- entrance=''
- document.documentElement.style.overflow=''
- p=stops.end
- scrollTo({top:range,behavior:'instant'})
- wake()
+if(!touchPages){
+ for(const [clip,finish] of [[a,finishBio],[b,finishWork],[c,finishEnd]]){
+   clip.addEventListener('ended',finish)
+   clip.addEventListener('error',clip===c?playFallback:finish)
+ }
 }
-c.addEventListener('ended',finishEnd)
-c.addEventListener('error',playFallback)
 let jumpTimer
 function jumpTo(dest){
- const main=$('main')
- main.classList.add('jump')
+ stage.classList.add('jump')
  if(opened)closeFolder()
  entrance=''
- shortcut=false
- a.pause()
- b.pause()
- c.pause()
+ for(const clip of [a,b,c,motion]){
+   if(clip instanceof HTMLVideoElement)clip.pause()
+   else stopImage(clip)
+ }
  motion.hidden=true
- motion.removeAttribute('src')
- document.documentElement.style.overflow='hidden'
+ document.documentElement.style.overflow=touchPages?'':'hidden'
  p=stops[dest]
- scrollTo({top:Math.round(range*p),behavior:'instant'})
+ if(!touchPages)scrollTo({top:Math.round(range*p),behavior:'instant'})
  look=null
  lastStep=0
  if(dest==='home'){
@@ -1097,8 +1165,8 @@ function jumpTo(dest){
  wake()
  clearTimeout(jumpTimer)
  jumpTimer=setTimeout(()=>{
-   main.classList.remove('jump')
-   if(!entrance)document.documentElement.style.overflow=''
+   stage.classList.remove('jump')
+   if(!entrance&&!mobileProjectsOpen)document.documentElement.style.overflow=''
  },250)
 }
 // The opening and closing poses match. Follow the shorter arc in either direction.
@@ -1127,19 +1195,21 @@ function followHead(){
  wake()
 }
 function measure(){
- const [x,y,z]=[a,b,c].map(v=>v.duration||5.041667)
- const total=x+y+z
- document.body.style.height=total*100+'vh'
- const previous=range
- range=Math.max(1,document.documentElement.scrollHeight-innerHeight)
- if(!entrance&&view==='end')scrollTo(0,range)
- else if(previous>1&&previous!==range)scrollTo(0,range*clamp(p))
- // Reserve reading space while holding the last frame of each shot.
- const unit=.75/total
+ const [x,y,z]=[a,b,c].map(v=>Number.isFinite(v.duration)&&v.duration>0?v.duration:shotLength)
+ const total=x+y+z,unit=.75/total
  const bio=x*unit,work=bio+.075+y*unit
  stops={home:0,bio:bio+.034,work:work+.032,end:1,
  one:bio,two:bio+.075,three:work,five:work+.155}
- p=clamp(scrollY/range)
+ // Mobile chapters have their own position. Browser chrome, rotation and
+ // momentum must never turn a completed transition into a reverse swipe.
+ if(!touchPages){
+   document.body.style.height=total*100+'vh'
+   const previous=range
+   range=Math.max(1,document.documentElement.scrollHeight-document.documentElement.clientHeight)
+   if(!entrance&&view==='end')scrollTo(0,range)
+   else if(previous>1&&previous!==range)scrollTo(0,range*clamp(p))
+   if(!entrance)p=clamp(scrollY/range)
+ }
  wake()
 }
 function play(v){if(v.paused&&!reduce.matches)v.play().catch(()=>{})}
@@ -1157,86 +1227,72 @@ function wake(){if(!frame)frame=requestAnimationFrame(render)}
 function render(){
  frame=0
  if(entrance==='rewind')return
- const target=clamp(scrollY/range)
+ // On a slow connection leave the previous chapter visible until frame one.
+ if(touchPages&&entrance&&!webpStart)return
  const {one,two,three,five}=stops
- const mobileHold=small.matches&&mobileHoldTarget&&performance.now()<mobileHoldUntil
- if(mobileHold){
-  const holdPosition=range*stops[mobileHoldTarget]
-  if(Math.abs(scrollY-holdPosition)>1)scrollTo({top:holdPosition,behavior:'instant'})
- }else if(mobileHoldTarget){
-  mobileHoldTarget=''
-  mobileHoldUntil=0
+ const target=touchPages?p:clamp(scrollY/range)
+ if(!touchPages&&!entrance){
+   if(active===head&&target>0)startBio()
+   else if(target<p-.0001){
+     if(view==='end'&&target>0){jumpTo('work');return}
+     if(target===0||view==='bio'&&target<stops.bio-.0001){jumpTo('home');return}
+     if((view==='work'||view==='preview')&&target<stops.work-.0001){jumpTo('bio');return}
+   }else if(view==='bio'&&target>p+.0001&&target>stops.bio+.0001)startWork()
+   else if((view==='work'||view==='preview')&&target>stops.work+.0002&&target>p+.0001)startEnd()
  }
- if(!entrance&&!shortcut&&active===head&&target>0)startBio()
- if(!entrance&&target<p-.0001){
-   if(view==='end'&&target>0){jumpTo('work');return}
-   if(target===0||view==='bio'&&target<stops.bio-.0001){jumpTo('home');return}
-   if((view==='work'||view==='preview')&&target<stops.work-.0001){jumpTo('bio');return}
- }
- if(!entrance&&view==='bio'&&target>p+.0001&&target>stops.bio+.0001)startWork()
- if(!entrance&&!mobileHold&&(view==='work'||view==='preview')&&target>stops.work+.0002&&target>p+.0001)startEnd()
  if(entrance==='align'){
-   // Seeking temporarily lowers readyState. Wait for the actual front frame.
-   if(head.error||(!head.seeking&&head.readyState>=2&&head.currentTime<.016)){
-     if(!frontSince)frontSince=performance.now()
-     const ready=!a.seeking&&a.readyState>=2&&a.currentTime<.02
-     if(performance.now()-frontSince>=120&&(ready||shortcut||a.error)){
-       if(shortcut){
-         entrance=''
-         document.documentElement.style.overflow=''
-         scrollTo({top:range*stops.work,behavior:reduce.matches?'instant':'smooth'})
-         wake()
-         return
-       }
-       entrance='playing'
-       a.play().catch(()=>{if(entrance==='playing')finishBio()})
-     }
-     wake()
-   }
+   // Allow the front pose to paint without waiting forever for a stalled intro.
+   const wait=performance.now()-frontSince
+   if(wait>=120&&(head.error||!head.seeking||wait>=500))entrance='playing'
  }
  if(entrance){
-   if(entrance==='toEnd'){
-     const elapsed=endTime()
-     p=five+(1-five)*clamp(elapsed/5.042)
-     if(!motion.hidden&&elapsed>=5.042)finishEnd()
-   }else{
-     p=entrance==='toWork'?two+(three-two)*clamp(b.currentTime/(b.duration||5.04)):
-       entrance==='playing'?one*clamp(a.currentTime/(a.duration||5.04)):0
+   const t=entrance==='toEnd'?elapsed(c):entrance==='toWork'?elapsed(b):elapsed(a)
+   if((touchPages||!motion.hidden)&&t>=shotLength){
+     if(entrance==='toEnd')finishEnd()
+     else if(entrance==='toWork')finishWork()
+     else finishBio()
+     return
    }
-   if(entrance!=='align')wake()
- }else{
-   p+= (target-p)*(reduce.matches?1:.24)
+   p=entrance==='toEnd'?five+(1-five)*clamp(t/shotLength):
+     entrance==='toWork'?two+(three-two)*clamp(t/(b.duration||shotLength)):
+     entrance==='playing'?one*clamp(t/(a.duration||shotLength)):0
+   wake()
+ }else if(!touchPages){
+   p+=(target-p)*(reduce.matches?1:.24)
    if(Math.abs(target-p)<.0001)p=target
    else wake()
-   if(p>0)shortcut=false
  }
  const v=entrance==='playing'?a:p===0?head:p<two?a:p<five?b:c
  const inWork=p>=three-.014&&p<five
  if(opened&&!inWork)closeFolder()
  const scene=entrance?'':p===0?'home':p>=.98?'end':inWork?(opened?'preview':'work'):p>=one-.012&&p<two?'bio':''
  if(active!==v){
-   if(active)active.pause()
+   active?.pause?.()
    active=v
-   if(v===b&&entrance==='toWork')b.play().catch(()=>{if(b.error)finishWork()})
-   all('#film video').forEach(el=>el.classList.toggle('on',el===v))
-   if(v===c&&entrance==='toEnd'){
-     if(c.error||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent))playFallback()
-     else c.play().catch(playFallback)
+   for(const el of [head,a,b,c])el.classList.toggle('on',el===v)
+   if(!touchPages){
+     if(v===a&&entrance==='playing')a.play().catch(finishBio)
+     if(v===b&&entrance==='toWork')b.play().catch(finishWork)
+     if(v===c&&entrance==='toEnd'){
+       if(c.error||useWebP)playFallback()
+       else c.play().catch(playFallback)
+     }
    }
    if(v===head&&!entrance){look=null;play(head)}
  }
- if(v===head&&look!==null){
-   followHead()
- }else if(v===a&&!entrance&&scene!=='bio')seek(a,clamp(p/one)*(a.duration||5))
- else if(v===b&&!entrance&&!(b.ended&&p>=three))seek(b,clamp((p-two)/(three-two))*(b.duration||5))
+ if(v===head&&look!==null)followHead()
+ else if(!touchPages&&!entrance){
+   if(v===a&&scene!=='bio')seek(a,clamp(p/one)*(a.duration||5))
+   else if(v===b&&!(b.ended&&p>=three))seek(b,clamp((p-two)/(three-two))*(b.duration||5))
+ }
  film.classList.toggle('finale',v===c)
  film.classList.toggle('settled',scene==='end')
- if(v===c)placeEnd(endTime(),scene==='end')
+ if(v===c)placeEnd(elapsed(c),scene==='end')
  const workPose=ease((p-two)/(three-two))*(1-ease((p-five)/.11))
  const pose=ease((p/one-.52)/.48)*(1-workPose)
  film.classList.toggle('seated',inWork&&!entrance)
  film.classList.toggle('standing',scene==='bio')
- film.classList.toggle('handoff',entrance==='align'||entrance==='playing'&&a.currentTime<.55)
+ film.classList.toggle('handoff',entrance==='align'||entrance==='playing'&&elapsed(a)<.55)
  film.style.setProperty('--bio-pose',pose)
  film.style.setProperty('--scale',1-pose/6)
  film.style.setProperty('--offset',20*pose+'px')
@@ -1261,9 +1317,9 @@ function markChapter(chapter){
  })
  $('footer span').textContent=({home:'00 / HELLO',bio:'01 / ABOUT ME',work:'02 / PORTFOLIO',end:'03 / Universe of Ideas'})[chapter]
 }
-function resume(){if(entrance||shortcut||scrollY>0)return;look=null;lastStep=0;if(active===head)play(head)}
+function resume(){if(entrance||scrollY>0)return;look=null;lastStep=0;if(active===head)play(head)}
 addEventListener('pointermove',e=>{
- if(entrance||shortcut||scrollY>0||active!==head||e.pointerType==='touch'||reduce.matches)return
+ if(entrance||scrollY>0||active!==head||e.pointerType==='touch'||reduce.matches)return
  const x=e.clientX/innerWidth*2-1,y=e.clientY/innerHeight*2-1
  const horizontal=Math.abs(x),vertical=Math.abs(y)
  const next=horizontal<.24&&y>-.38&&y<.36?poses.front:
@@ -1281,15 +1337,19 @@ reel.hidden=true
 reel.width=864
 reel.height=496
 film.append(reel)
-const stage=$('main')
 let sheets=[],loadingReel,rewindFrame
+function preloadReel(){
+ if(sheets.length)return
+ sheets=Array.from({length:12},(_,i)=>{
+   const img=new Image()
+   img.fetchPriority='low'
+   img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp'
+   return img
+ })
+}
 function prepareReel(){
  if(!loadingReel){
-   sheets=Array.from({length:12},(_,i)=>{
-     const img=new Image()
-     img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp'
-     return img
-   })
+   preloadReel()
    loadingReel=Promise.all(sheets.map(img=>img.decode())).then(()=>true,()=>false)
  }
  return loadingReel
@@ -1329,7 +1389,7 @@ async function rewindHome(){
    }
    const keys=[1,stops.work,stops.bio,0]
    p=keys[shot]+(keys[shot+1]-keys[shot])*local/2.05
-   scrollTo({top:Math.round(range*p),behavior:'instant'})
+   if(!touchPages)scrollTo({top:Math.round(range*p),behavior:'instant'})
    const work=t-2.05,bio=t-4.1
    const reveal=ease(t/.28),home=ease((t-5.78)/.32)
    stage.style.setProperty('--fade-end',1-reveal)
@@ -1362,29 +1422,71 @@ async function rewindHome(){
  draw(start)
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&entrance==='rewind')stopReel('home')})
-all('[data-go]').forEach(el=>el.onclick=()=>{
- const dest=el.dataset.go
+function navigate(dest){
  if(entrance==='rewind'){if(dest!=='rewind')stopReel(dest);return}
+ if(touchPages&&entrance&&!webpStart&&dest===view){jumpTo(dest);return}
  if(dest==='rewind'){rewindHome();return}
- if(dest==='end'){startEnd();return}
- if(dest==='work'&&(view==='end'||entrance==='toEnd')){jumpTo('work');return}
- if(dest==='home'||dest==='bio'&&(p>=stops.two||entrance==='toWork')){jumpTo(dest);return}
- if(entrance==='toWork')return
  if(dest==='preview'){openFolder();return}
- if(opened)closeFolder()
- if(dest==='work'&&(view==='home'||view==='bio')){startWork();return}
- if(entrance==='align'&&dest!=='home'){shortcut=dest==='work';return}
- if(dest==='work'&&active===head){startBio(true);return}
- if(dest==='bio'&&(active===head||entrance)){startBio();return}
- if(entrance){
-   entrance=''
-   document.documentElement.style.overflow=''
-   a.pause()
-   wake()
+ if(dest==='home'){jumpTo('home');return}
+ if(dest==='end'){startEnd();return}
+ if(dest==='work'){
+   if(opened){closeFolder();return}
+   if(view==='work'||entrance==='toWork')return
+   if(view==='end'||entrance==='toEnd')jumpTo('work')
+   else startWork()
+   return
  }
- shortcut=false
- scrollTo({top:range*stops[dest],behavior:reduce.matches?'instant':'smooth'})
-})
+ if(dest==='bio'&&view!=='bio'&&entrance!=='playing'&&entrance!=='align'){
+   if(view==='home'&&!entrance)startBio()
+   else jumpTo('bio')
+ }
+}
+all('[data-go]').forEach(el=>el.onclick=()=>navigate(el.dataset.go))
+if(touchPages){
+ // Only a new gesture that began on a settled chapter can move one chapter.
+ const chapters=['home','bio','work','end']
+ let swipe=null,lastWheel=0
+ function step(direction){
+   if(entrance||mobileProjectsOpen||!view)return
+   const index=chapters.indexOf(view==='preview'?'work':view)
+   const dest=chapters[index+direction]
+   if(dest)navigate(dest)
+ }
+ function scrollRoom(target){
+   const box=target.closest('.bio-resume')
+   if(!box)return {up:false,down:false}
+   return {up:box.scrollTop>1,down:box.scrollTop+box.clientHeight<box.scrollHeight-1}
+ }
+ addEventListener('touchstart',e=>{
+   swipe=null
+   if(entrance||!view||mobileProjectsOpen||e.touches.length!==1||window.visualViewport?.scale>1.01)return
+   const t=e.touches[0]
+   swipe={view,x:t.clientX,y:t.clientY,...scrollRoom(e.target)}
+ },{passive:true})
+ addEventListener('touchcancel',()=>{swipe=null},{passive:true})
+ addEventListener('touchend',e=>{
+   const from=swipe
+   swipe=null
+   if(!from||from.view!==view||e.touches.length||entrance||mobileProjectsOpen)return
+   const t=e.changedTouches[0],dy=from.y-t.clientY
+   if(Math.abs(dy)<40||Math.abs(dy)<Math.abs(t.clientX-from.x)*1.2)return
+   if(dy>0?from.down:from.up)return
+   step(Math.sign(dy))
+ },{passive:true})
+ addEventListener('wheel',e=>{
+   const now=performance.now(),gap=now-lastWheel
+   lastWheel=now
+   if(gap<200||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return
+   const room=scrollRoom(e.target)
+   if(e.deltaY>0?room.down:room.up)return
+   step(Math.sign(e.deltaY))
+ },{passive:true})
+ addEventListener('keydown',e=>{
+   if(e.repeat||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return
+   if(e.key==='ArrowDown'||e.key==='PageDown')step(1)
+   if(e.key==='ArrowUp'||e.key==='PageUp')step(-1)
+ })
+}
 const defaultCaption='选择一张卡片，预览设计方向'
 const captions=['移动应用 · 手机端界面设计，让每一次轻触都自然顺手。','桌面网页 · 网页设计，让信息层次清晰，浏览更轻松。','智能硬件 · 学习机、游戏机、机载平板与电子相册，探索不同设备上的界面体验。','品牌平面 · 从一个图形开始，让品牌有了表情。']
 all('.spread button').forEach((el,i)=>{
@@ -1466,13 +1568,14 @@ head.addEventListener('canplay',ensureIntroPlayback)
 head.addEventListener('error',wake)
 addEventListener('pageshow',ensureIntroPlayback)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
-addEventListener('scroll',()=>{
- if(active===head&&scrollY>0&&!shortcut&&!entrance)startBio()
+if(!touchPages)addEventListener('scroll',()=>{
+ if(active===head&&scrollY>0&&!entrance)startBio()
  wake()
 },{passive:true})
 addEventListener('resize',measure)
 if(reduce.matches)head.pause()
 measure()
+Promise.all([loadStill('intro-background.png'),loadStill(head.poster)]).then(afterIntroPaint)
 </script>
 </body>
 </html>
