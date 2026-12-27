@@ -1172,6 +1172,11 @@ function measure(){
  wake()
 }
 function play(v){if(v.paused&&!reduce.matches)v.play().catch(()=>{})}
+function ensureIntroPlayback(){
+ if(reduce.matches||scrollY>0||entrance||look!==null||(view&&view!=='home'))return
+ active=head
+ head.play().catch(()=>{})
+}
 function seek(v,t){
  if(!v.duration||v.seeking)return
  t=Math.max(0,Math.min(t,v.duration-.04))
@@ -1478,8 +1483,11 @@ all('#film video').forEach(v=>{
  v.addEventListener('seeked',()=>{if(active===v)wake()})
  v.addEventListener('play',()=>{if(v!==active||(reduce.matches&&v===head))v.pause()})
 })
-head.addEventListener('loadeddata',wake)
+head.addEventListener('loadeddata',()=>{wake();ensureIntroPlayback()})
+head.addEventListener('canplay',ensureIntroPlayback)
 head.addEventListener('error',wake)
+addEventListener('pageshow',ensureIntroPlayback)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
 addEventListener('scroll',()=>{
  if(active===head&&scrollY>0&&!shortcut&&!entrance)startBio()
  wake()
