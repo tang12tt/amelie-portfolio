@@ -1,1 +1,3 @@
-Amelie design portfolio source and GitHub Pages deployment.
+# Amelie Design Portfolio
+
+Static portfolio site published with GitHub Pages and GitHub Actions.
