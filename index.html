@@ -1312,7 +1312,7 @@ function render(){
    $('main').classList.toggle('open',scene==='preview')
    foot.hidden=scene==='home'||!!entrance||p<two
  }
- const chapter=v===c?'end':p<one*.55?'home':p<two+.12?'bio':'work'
+ const chapter=entrance==='toEnd'?'end':entrance==='toWork'?'work':entrance==='align'||entrance==='playing'?'bio':v===c?'end':p<one*.55?'home':p<two+.12?'bio':'work'
  markChapter(chapter)
 }
 function markChapter(chapter){
