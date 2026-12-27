@@ -650,7 +650,7 @@ function openProjectCover(card){
 }
 function renderMobileCarousel(){
  const collection=projectCollections[activeProjectCategory]
- projectTrack.innerHTML=mobileProjects.map((project,index)=>`<button class="project-card ${carouselDistance(index)}" data-project="${project.id}" data-index="${index}" aria-label="${project.name}"><figure><img src="${collection.folder}/${project.id}-001.jpg" alt="${project.name}" loading="lazy" decoding="async"><figcaption><span>${project.name}</span><span>VIEW / 查看</span></figcaption></figure></button>`).join('')
+ projectTrack.innerHTML=mobileProjects.map((project,index)=>`<button class="project-card ${carouselDistance(index)}" data-project="${project.id}" data-index="${index}" aria-label="${project.name}"><figure><img src="${collection.folder}/${project.id}-001.png" alt="${project.name}" loading="lazy" decoding="async"><figcaption><span>${project.name}</span><span>VIEW / 查看</span></figcaption></figure></button>`).join('')
  all('#mobile-project-track .project-card').forEach(card=>card.onclick=()=>{
    if(small.matches&&suppressCoverClick){suppressCoverClick=false;return}
    openProjectCover(card)
