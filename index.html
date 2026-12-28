@@ -1222,9 +1222,10 @@ function play(v){
 }
 function ensureIntroPlayback(){
  if(reduce.matches||scrollY>0||entrance||look!==null||(view&&view!=='home'))return
+ if(introStartSeeking)return
  active=head
  if(introStartPending){
-  if(head.readyState<1||introStartSeeking)return
+  if(head.readyState<1)return
   introStartPending=false
   introStartSeeking=true
   head.addEventListener('seeked',()=>{
