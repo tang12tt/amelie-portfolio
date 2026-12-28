@@ -139,6 +139,23 @@ aside p{font-size:.88em}
 .preloading .folder-art::before{background-image:url("smart-devices-folder-closed.png")}
 .folder small,#caption{position:relative}
 .folder small{display:block;margin-top:1.5vh}
+/* Bounce the artwork around its contact point, keeping the button and floor still. */
+.folder.arriving img{
+ transform-origin:50% 80.65%;
+ animation:folder-pop .76s ease-out .32s backwards
+}
+.folder.arriving .folder-art::before,.folder.arriving small{
+ animation:folder-land .24s ease-out .76s backwards
+}
+@keyframes folder-pop{
+ 0%{opacity:0;transform:translateY(4%) scale(.46,.4);animation-timing-function:cubic-bezier(.2,.65,.45,1)}
+ 16%{opacity:1}
+ 40%{transform:translateY(-9%) scale(.85,.89);animation-timing-function:cubic-bezier(.5,0,.82,.48)}
+ 72%{transform:translateY(0) scale(.99,1.02)}
+ 81%{transform:scale(1.04,.95)}
+ 100%{transform:none}
+}
+@keyframes folder-land{from{opacity:0}}
 #preview{text-align:center;padding-top:10vh}
 #preview h2{font-size:min(3.4vw,6vh);transform-origin:center}
 .spread{position:relative;margin:0 auto;width:min(92.5vw,137.5vh);aspect-ratio:16/9;transition:transform .95s cubic-bezier(.22,.68,.24,1);transform:translate(-18vw,8vh) scale(.84)}
@@ -148,14 +165,16 @@ aside p{font-size:.88em}
 .folder-film{pointer-events:none}
 .folder-film :is(img,video){width:100%;height:100%;position:static;display:block;mask-image:none;opacity:1}
 .folder-film [hidden]{display:none}
-.spread.ready .folder-film,.spread:not(.ready,.revealing) .cards,.spread:not(.revealing) .glint{display:none}
+.spread.ready .folder-film,.spread:not(.ready,.revealing) .cards,.spread:not(.revealing) :is(.glint,.mobile-glow){display:none}
 .spread.revealing{transform:scale(var(--breath));transition:none;isolation:isolate}
 .revealing .folder-film{
  transform:scale(var(--match-x),var(--match-y));
+ -webkit-mask-image:linear-gradient(110deg,transparent calc(var(--scan) - 5%),black calc(var(--scan) + 5%));
  mask-image:linear-gradient(110deg,transparent calc(var(--scan) - 5%),black calc(var(--scan) + 5%))
 }
 .revealing .cards{
  mix-blend-mode:plus-lighter;
+ -webkit-mask-image:linear-gradient(110deg,black calc(var(--scan) - 5%),transparent calc(var(--scan) + 5%));
  mask-image:linear-gradient(110deg,black calc(var(--scan) - 5%),transparent calc(var(--scan) + 5%))
 }
 .glint{
@@ -164,6 +183,7 @@ aside p{font-size:.88em}
  mask-image:linear-gradient(110deg,transparent calc(var(--scan) - 18%),#0002 calc(var(--scan) - 8%),#0006 calc(var(--scan) - 2%),transparent calc(var(--scan) + 5%))
 }
 .spread .glint .case{filter:none}
+.mobile-glow{position:absolute;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
 .spread [hidden]{display:none}
 .spread :is(button,.detail){position:absolute}
 .spread button img{width:100%;transition:transform .24s cubic-bezier(.2,.8,.3,1.3);pointer-events:none}
@@ -463,7 +483,7 @@ footer{bottom:2%;gap:1em;font-size:9px}
  .bio-entry-body p{line-height:1.2}
  #bio .copy{bottom:3%}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,.folder-art::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -542,11 +562,11 @@ footer{bottom:2%;gap:1em;font-size:9px}
    </div>
   </div></section>
 <section id="work"><div class="copy"><div class="label"><b>02</b> The portfolio / 作品文件夹</div><h2>My portfolio.</h2><p>把屏幕内外的奇思妙想，装进我的文件夹。</p></div>
-<button class="folder" data-go="preview" aria-label="打开 Amelie 作品文件夹">
+<button class="folder" data-go="preview" aria-label="打开 Amelie 作品文件夹" hidden>
 <span class="folder-art"><img alt="" data-src="smart-devices-folder-closed.png"></span>
 <small>↗　点击打开 · 查看作品</small></button></section>
 <section id="preview"><button id="back" data-go="work">← 返回文件夹</button><h2>A folder full of ideas.</h2>
-<div class="spread"><div class="folder-film"><img data-animation="amelie-folder.webp" hidden alt=""></div>
+<div class="spread"><div class="folder-film"><img data-animation="amelie-folder.webp?v=2" hidden alt=""></div>
 <div class="cards" inert>
 <button class="mobile" data-category="mobile" aria-label="移动应用"><img data-src="mobile-apps-card.png" alt=""></button>
 <button class="desktop" data-category="desktop" aria-label="桌面网页"><img data-src="desktop-web-card.png" alt=""></button>
@@ -609,6 +629,9 @@ document.documentElement.classList.toggle('touch-pages',touchPages)
 const clamp=x=>Math.min(1,Math.max(0,x))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 const spread=$('.spread'),folderImage=$('.folder-film img')
+// A late image must start its entrance when it arrives, not animate while blank.
+const folderButton=$('.folder'),folderCover=$('.folder-art img')
+folderCover.onload=folderCover.onerror=()=>{folderButton.hidden=false}
 function inlineVideo(file){
  const video=document.createElement('video')
  video.muted=video.playsInline=video.disablePictureInPicture=video.disableRemotePlayback=true
@@ -693,16 +716,70 @@ function stopImage(img){
  img.cancelAnimation?.()
  img.removeAttribute('src')
 }
-// A tinted copy of the transparent layers confines the light to their silhouettes.
-const cards=$('.spread .cards'),glint=cards.cloneNode(true)
-glint.className='glint'
-glint.setAttribute('aria-hidden','true')
-glint.querySelectorAll('button').forEach(btn=>{
- const img=btn.firstElementChild
- img.className='detail '+btn.className
- btn.replaceWith(img)
-})
-spread.append(glint)
+const cards=$('.spread .cards')
+const drawMobileGlow=touchPages?createMobileGlow():null
+if(!drawMobileGlow){
+ // A tinted copy of the transparent layers confines the light to their silhouettes.
+ const glint=cards.cloneNode(true)
+ glint.className='glint'
+ glint.setAttribute('aria-hidden','true')
+ glint.querySelectorAll('button').forEach(btn=>{
+  const img=btn.firstElementChild
+  img.className='detail '+btn.className
+  btn.replaceWith(img)
+ })
+ spread.append(glint)
+}
+function createMobileGlow(){
+ // Avoid combining a CSS filter, mask and blend mode on mobile browsers.
+ const canvas=document.createElement('canvas'),mask=document.createElement('canvas')
+ const light=canvas.getContext('2d'),layers=mask.getContext('2d')
+ if(!light||!layers)return null
+ canvas.className='mobile-glow'
+ canvas.setAttribute('aria-hidden','true')
+ spread.append(canvas)
+
+ // Reuse the PNG silhouettes for the entire sweep, including on slow connections.
+ const images=cards.querySelectorAll('img')
+ let dirty=true
+ function invalidate(){dirty=true}
+ for(const img of images)img.addEventListener('load',invalidate)
+ addEventListener('resize',invalidate)
+ function buildMask(){
+  const box=cards.getBoundingClientRect()
+  if(!box.width||!box.height)return
+  const density=Math.min(1.5,window.devicePixelRatio||1)
+  canvas.width=mask.width=Math.round(cards.clientWidth*density)
+  canvas.height=mask.height=Math.round(cards.clientHeight*density)
+  layers.scale(mask.width/box.width,mask.height/box.height)
+  for(const img of images){
+   if(!img.complete||!img.naturalWidth)continue
+   const rect=img.getBoundingClientRect()
+   layers.drawImage(img,rect.left-box.left,rect.top-box.top,rect.width,rect.height)
+  }
+  dirty=false
+ }
+
+ // Project the same 110deg CSS wipe onto the canvas so the highlight covers its edge.
+ const dx=Math.cos(Math.PI/9),dy=Math.sin(Math.PI/9)
+ return scan=>{
+  if(dirty)buildMask()
+  if(dirty)return
+  const {width,height}=canvas
+  const length=width*dx+height*dy
+  const start=(scan/100-.18)*length,end=(scan/100+.05)*length
+  const band=light.createLinearGradient(start*dx,start*dy,end*dx,end*dy)
+  band.addColorStop(0,'rgba(255,213,247,0)')
+  band.addColorStop(10/23,'rgba(255,218,250,.13)')
+  band.addColorStop(16/23,'rgba(255,245,255,.4)')
+  band.addColorStop(1,'rgba(255,218,250,0)')
+  light.globalCompositeOperation='copy'
+  light.drawImage(mask,0,0)
+  light.globalCompositeOperation='source-in'
+  light.fillStyle=band
+  light.fillRect(0,0,width,height)
+ }
+}
 const preview=$('#preview'),projectView=$('#mobile-projects'),projectGrid=$('#mobile-project-grid'),projectTrack=$('#mobile-project-track'),projectProgress=$('#mobile-project-progress')
 const detailView=$('#mobile-detail'),detailStage=$('#mobile-detail-stage'),detailCanvas=$('.detail-canvas')
 const detailPrev=$('#mobile-detail-prev'),detailNext=$('#mobile-detail-next'),detailDownload=$('#detail-download')
@@ -1014,7 +1091,9 @@ function showCards(){
    spread.style.setProperty('--match-x',1+.011*rise)
    spread.style.setProperty('--match-y',1+.045*rise)
    spread.style.setProperty('--breath',1+.015*rise*(1-ease((t-1400)/300)))
-   spread.style.setProperty('--scan',(-6+110*clamp((t-200)/1200)+15*ease((t-1400)/300))+'%')
+   const scan=-6+110*clamp((t-200)/1200)+15*ease((t-1400)/300)
+   spread.style.setProperty('--scan',scan+'%')
+   if(drawMobileGlow)drawMobileGlow(scan)
    revealFrame=requestAnimationFrame(sweep)
  }
  spread.classList.add('revealing')
@@ -1024,6 +1103,7 @@ function fallbackFolder(){
  if(!opened)return
  if(folderClip)folderClip.hidden=true
  folderImage.hidden=false
+ // The WebP plays once and holds the open folder behind the sweep, like the video.
  startImage(folderImage,()=>{folderTimer=setTimeout(showCards,3970)},showCards)
 }
 if(folderClip)folderClip.onended=showCards
@@ -1073,7 +1153,10 @@ function finishTransition(name,dest){
  wake()
 }
 function finishBio(){finishTransition('playing','bio')}
-function finishWork(){finishTransition('toWork','work')}
+function finishWork(){
+ if(entrance==='toWork')folderButton.classList.add('arriving')
+ finishTransition('toWork','work')
+}
 function finishEnd(){finishTransition('toEnd','end')}
 function playMotion(img,finish){
  startImage(img,()=>{webpStart=performance.now();wake()},finish)
@@ -1321,6 +1404,7 @@ function render(){
  film.style.setProperty('--lift',23*ease((p-two)/(three-two))*(1-ease((p-five)/.11))+'%')
  film.style.setProperty('--focus',50+36*ease((p/one-.52)/.48)-36*ease((p-five)/.14)+'%')
  if(view!==scene){
+   if(view==='work')folderButton.classList.remove('arriving')
    view=scene
    all('section').forEach(s=>{s.classList.toggle('on',s.id===scene);s.inert=s.id!==scene})
    $('main').classList.toggle('open',scene==='preview')
