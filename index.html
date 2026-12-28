@@ -23,11 +23,10 @@ html.touch-pages,html.touch-pages body{height:100%;overflow:hidden;overscroll-be
 #artist{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:86% center;opacity:0;transform-origin:right bottom;transition:opacity .38s,transform .85s ease,filter .85s;pointer-events:none}
 #film.seated #artist{opacity:1;transform:scale(.57);transition:transform .85s ease,filter .85s}
 #film.seated #second{opacity:0;transition:none}
-#bioStill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .45s}
+#bioStill{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .45s}
 #film.standing #bioStill{opacity:1;transition:none}
 /* Both stills share the video's crop, so only detail changes at the end. */
-#bioStill{container-type:size;overflow:hidden}
-#bioStill img{position:absolute;left:var(--focus);top:50%;width:max(100cqw,174.19355cqh);height:max(100cqh,57.40741cqw);transform:translate(calc(-1 * var(--focus)),-50%)}
+#bioStill img{position:absolute;left:var(--focus);top:50%;width:var(--frame-w,100%);height:var(--frame-h,100%);transform:translate(calc(-1 * var(--focus)),-50%)}
 #bioHD{opacity:0;transition:opacity .4s ease-out}
 #bioStill #bioHD{transform-origin:48% center;transform:translate(calc(-1 * var(--focus)),-50%) scaleX(1.026)}
 #film.standing #bioHD{opacity:1;transition:opacity .95s cubic-bezier(.37,0,.35,1)}
@@ -674,6 +673,13 @@ const [a,b,c]=all('#film .shot[data-video]').map(img=>{
  img.replaceWith(video)
  return video
 })
+// Match object-fit:cover for the 864 × 496 transition, including the HD still
+// with a slightly different native ratio. Measure before the pose transform.
+new ResizeObserver(([{target,contentRect}])=>{
+ const scale=Math.max(contentRect.width/864,contentRect.height/496)
+ target.style.setProperty('--frame-w',864*scale+'px')
+ target.style.setProperty('--frame-h',496*scale+'px')
+}).observe($('#bioStill'))
 const folderClip=touchPages?null:inlineVideo('amelie-folder.webm')
 if(folderClip)folderImage.after(folderClip)
 const useWebP=touchPages||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent)
