@@ -489,11 +489,7 @@ footer{bottom:2%;gap:1em;font-size:9px}
 <body>
 <main>
 <div id="film">
-<video id="intro" poster="amelie-front-gentle.webp" class="on" loop muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto">
-<source src="amelie-head-alpha.webm" type="video/webm; codecs=vp8">
-<source src="amelie-head.mp4" type="video/mp4">
-<source src="intro-head-turn.mp4" type="video/mp4">
-</video>
+<img id="intro" class="shot on" src="amelie-front-gentle.webp" data-animation="amelie-head-mobile.webp" fetchpriority="high" alt="">
 <img id="first" class="shot" data-video="intro-to-bio.mp4" data-animation="intro-to-bio.webp" alt="">
 <div id="bioStill" aria-hidden="true">
 <img data-src="amelie-bio.png" alt="">
@@ -619,7 +615,7 @@ footer{bottom:2%;gap:1em;font-size:9px}
 </main>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
-const head=$('#intro'),film=$('#film'),foot=$('footer'),stage=$('main')
+const film=$('#film'),foot=$('footer'),stage=$('main')
 const introStartTime=1.5
 let introStartPending=true,introStartSeeking=false
 const small=matchMedia('(max-aspect-ratio:6/5)'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
@@ -636,11 +632,29 @@ function inlineVideo(file){
  const video=document.createElement('video')
  video.muted=video.playsInline=video.disablePictureInPicture=video.disableRemotePlayback=true
  video.preload='auto'
- video.dataset.video=file
+ if(file)video.dataset.video=file
  return video
 }
 // Mobile browsers can insert a native player over even an invisible video.
-const [a,b,c]=all('#film .shot').map(img=>{
+const introImage=$('#intro'),introPoster=introImage.src
+function createIntro(img){
+ if(touchPages)return img
+ const video=inlineVideo()
+ video.id=img.id
+ video.className='on'
+ video.loop=true
+ video.poster=introPoster
+ for(const [src,type] of [['amelie-head-alpha.webm','video/webm; codecs=vp8'],['amelie-head.mp4','video/mp4'],['intro-head-turn.mp4','video/mp4']]){
+   const source=document.createElement('source')
+   source.src=src
+   source.type=type
+   video.append(source)
+ }
+ img.replaceWith(video)
+ return video
+}
+const head=createIntro(introImage)
+const [a,b,c]=all('#film .shot[data-video]').map(img=>{
  if(touchPages)return img
  const video=inlineVideo(img.dataset.video)
  video.id=img.id
@@ -657,7 +671,7 @@ function preloadAnimation(img){
  if(!animations.has(file)){
    // A fresh URL for the cached bytes starts each replay at frame one.
    const bytes=location.protocol==='file:'?loadStill(file).then(()=>null):
-     fetch(file,{priority:img===a?'auto':'low'}).then(r=>r.ok?r.blob():null).catch(()=>null)
+     fetch(file,{priority:img===head?'high':img===a?'auto':'low'}).then(r=>r.ok?r.blob():null).catch(()=>null)
    animations.set(file,bytes)
  }
  return animations.get(file)
@@ -1170,12 +1184,12 @@ function startBio(){
  beginTransition(touchPages?'playing':'align')
  frontSince=performance.now()
  film.classList.add('handoff')
- head.pause()
- if(head.currentTime!==0)head.currentTime=0
- look=poses.front
- lastStep=0
  if(touchPages)playMotion(a,finishBio)
  else{
+   head.pause()
+   if(head.currentTime!==0)head.currentTime=0
+   look=poses.front
+   lastStep=0
    a.pause()
    if(a.currentTime!==0||a.ended)a.currentTime=0
  }
@@ -1244,10 +1258,13 @@ function jumpTo(dest){
  look=null
  lastStep=0
  if(dest==='home'){
-   head.currentTime=introStartTime
-   introStartPending=false
-   introStartSeeking=false
-   play(head)
+   if(touchPages)active=null
+   else{
+     head.currentTime=introStartTime
+     introStartPending=false
+     introStartSeeking=false
+     playIntro()
+   }
  }
  wake()
  clearTimeout(jumpTimer)
@@ -1299,9 +1316,23 @@ function measure(){
  }
  wake()
 }
-function play(v){
- if(v===head&&(introStartPending||introStartSeeking)){ensureIntroPlayback();return}
- if(v.paused&&!reduce.matches)v.play().catch(()=>{})
+// The WebP starts on the same gentle frame as the poster and desktop seek.
+// Keep the poster visible until the full loop is available, even on a slow link.
+let introRequest=0
+async function playMobileIntro(){
+ const request=++introRequest
+ const blob=location.protocol==='file:'?null:await preloadAnimation(head)
+ if(request!==introRequest||active!==head||entrance||reduce.matches)return
+ const url=blob?URL.createObjectURL(blob):head.dataset.animation
+ head.onerror=()=>{head.onerror=null;head.src=introPoster}
+ head.src=url
+ if(blob)head.decode().catch(()=>{}).finally(()=>URL.revokeObjectURL(url))
+}
+function playIntro(){
+ if(reduce.matches)return
+ if(touchPages){playMobileIntro();return}
+ if(introStartPending||introStartSeeking){ensureIntroPlayback();return}
+ if(head.paused)head.play().catch(()=>{})
 }
 function ensureIntroPlayback(){
  if(reduce.matches||scrollY>0||entrance||look!==null||(view&&view!=='home'))return
@@ -1380,7 +1411,7 @@ function render(){
        else c.play().catch(playFallback)
      }
    }
-   if(v===head&&!entrance){look=null;play(head)}
+   if(v===head&&!entrance){look=null;playIntro()}
  }
  if(v===head&&look!==null)followHead()
  else if(!touchPages&&!entrance){
@@ -1404,6 +1435,7 @@ function render(){
  film.style.setProperty('--lift',23*ease((p-two)/(three-two))*(1-ease((p-five)/.11))+'%')
  film.style.setProperty('--focus',50+36*ease((p/one-.52)/.48)-36*ease((p-five)/.14)+'%')
  if(view!==scene){
+   if(touchPages&&scene&&scene!=='home'&&head.src!==introPoster)head.src=introPoster
    if(view==='work')folderButton.classList.remove('arriving')
    view=scene
    all('section').forEach(s=>{s.classList.toggle('on',s.id===scene);s.inert=s.id!==scene})
@@ -1420,9 +1452,9 @@ function markChapter(chapter){
  })
  $('footer span').textContent=({home:'00 / HELLO',bio:'01 / ABOUT ME',work:'02 / PORTFOLIO',end:'03 / Universe of Ideas'})[chapter]
 }
-function resume(){if(entrance||scrollY>0)return;look=null;lastStep=0;if(active===head)play(head)}
+function resume(){if(touchPages||entrance||scrollY>0)return;look=null;lastStep=0;if(active===head)playIntro()}
 addEventListener('pointermove',e=>{
- if(entrance||scrollY>0||active!==head||e.pointerType==='touch'||reduce.matches)return
+ if(touchPages||entrance||scrollY>0||active!==head||e.pointerType==='touch'||reduce.matches)return
  const x=e.clientX/innerWidth*2-1,y=e.clientY/innerHeight*2-1
  const horizontal=Math.abs(x),vertical=Math.abs(y)
  const next=horizontal<.24&&y>-.38&&y<.36?poses.front:
@@ -1468,8 +1500,10 @@ async function rewindHome(){
  if(reduce.matches){jumpTo('home');return}
  entrance='rewind'
  document.documentElement.style.overflow='hidden'
- head.pause()
- head.currentTime=0
+ if(!touchPages){
+   head.pause()
+   head.currentTime=0
+ }
  const ready=await prepareReel()
  if(entrance!=='rewind')return
  if(!ready){stopReel('home');return}
@@ -1666,19 +1700,21 @@ all('#film video').forEach(v=>{
  v.addEventListener('seeked',()=>{if(active===v)wake()})
  v.addEventListener('play',()=>{if(v!==active||(reduce.matches&&v===head))v.pause()})
 })
-head.addEventListener('loadeddata',()=>{wake();ensureIntroPlayback()})
-head.addEventListener('canplay',ensureIntroPlayback)
-head.addEventListener('error',wake)
-addEventListener('pageshow',ensureIntroPlayback)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
-if(!touchPages)addEventListener('scroll',()=>{
- if(active===head&&scrollY>0&&!entrance)startBio()
- wake()
-},{passive:true})
+if(!touchPages){
+ head.addEventListener('loadeddata',()=>{wake();ensureIntroPlayback()})
+ head.addEventListener('canplay',ensureIntroPlayback)
+ head.addEventListener('error',wake)
+ addEventListener('pageshow',ensureIntroPlayback)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
+ addEventListener('scroll',()=>{
+   if(active===head&&scrollY>0&&!entrance)startBio()
+   wake()
+ },{passive:true})
+ if(reduce.matches)head.pause()
+}
 addEventListener('resize',measure)
-if(reduce.matches)head.pause()
 measure()
-Promise.all([loadStill('intro-background.png'),loadStill(head.poster)]).then(afterIntroPaint)
+Promise.all([loadStill('intro-background.png'),loadStill(introPoster)]).then(afterIntroPaint)
 </script>
 </body>
 </html>
