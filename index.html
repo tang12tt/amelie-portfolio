@@ -40,10 +40,21 @@ main.jump::before{transition:none}
 #film.handoff #first{transition:opacity .26s ease-in-out}
 #film.handoff #bioStill,#film:not(.standing) #first.on + #bioStill{visibility:hidden;opacity:0;transition:none}
 main.jump *,main.jump #home,main.jump #bio{transition:none!important}
-#first,#second,#bioStill{object-position:var(--focus) center;mask-image:linear-gradient(90deg,transparent,black var(--blend,0%))}
+/* Some Android browsers only apply the prefixed CSS masks. */
+#intro,#first,#second,#bioStill,#reflection,#reflection img,#reel,
+.folder-art::before,.spread::before,.glint,#universe :is(#third,.motion,.aura,.still,.mirror){
+ -webkit-mask-image:var(--feather,none);
+ mask-image:var(--feather,none)
+}
+/* Intersect the two fades and paint the bottom layer normally in WebKit. */
+#first,#second,#bioStill,#universe .mirror,#reel{
+ -webkit-mask-composite:source-in,source-over;
+ mask-composite:intersect
+}
+#first,#second,#bioStill{object-position:var(--focus) center}
 #film :is(#first,#second,#bioStill){transform-origin:74% 50%;transform:translate(var(--offset,0px),var(--down,0px)) scale(var(--scale,1))}
-#reflection{position:absolute;top:calc(50% + var(--down,0px) + max(21.2vw,37vh));left:0;width:100%;height:10vh;opacity:0;pointer-events:none;overflow:hidden;mask-image:linear-gradient(black,transparent 93%);transition:opacity .55s}
-#reflection img{position:absolute;width:max(83.333vw,145.16vh);height:max(47.84vw,83.333vh);left:calc(74% + 20px);top:0;transform-origin:74% 94.3%;transform:translate(-74%,-94.3%) scaleY(-.73);filter:blur(3px);mask-image:linear-gradient(90deg,transparent 56%,black 60% 82%,transparent 86%)}
+#reflection{position:absolute;top:calc(50% + var(--down,0px) + max(21.2vw,37vh));left:0;width:100%;height:10vh;opacity:0;pointer-events:none;overflow:hidden;--feather:linear-gradient(black,transparent 93%);transition:opacity .55s}
+#reflection img{position:absolute;width:max(83.333vw,145.16vh);height:max(47.84vw,83.333vh);left:calc(74% + 20px);top:0;transform-origin:74% 94.3%;transform:translate(-74%,-94.3%) scaleY(-.73);filter:blur(3px);--feather:linear-gradient(90deg,transparent 56%,black 60% 82%,transparent 86%)}
 #film.standing #reflection{opacity:.25;transition:opacity 1s ease}
 #reflection img{transform:translate(-74%,-94.3%) translateX(.676%) scale(1.026,-.73)}
 @media(min-aspect-ratio:6/5){
@@ -56,7 +67,7 @@ main.jump *,main.jump #home,main.jump #bio{transition:none!important}
 #reflection{top:calc(50% + var(--down,0px) + 37vh)}
 #reflection img{width:145.16vh;height:83.333vh}
 main::before{background:linear-gradient(#180b2540,transparent 30%),url("intro-background.png") center/100% 100% no-repeat}
-#film :is(#first,#second,#bioStill){mask-image:linear-gradient(90deg,transparent,black var(--blend,0%),black calc(100% - var(--rim,0%)),transparent),linear-gradient(transparent,black var(--rim,0%),black calc(100% - var(--rim,0%)),transparent);mask-composite:intersect}
+#film :is(#first,#second,#bioStill){--feather:linear-gradient(90deg,transparent,black var(--blend,0%),black calc(100% - var(--rim,0%)),transparent),linear-gradient(transparent,black var(--rim,0%),black calc(100% - var(--rim,0%)),transparent)}
 }
 #film:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#13061e45,transparent 35% 67%,#13061e33),linear-gradient(transparent 70%,#10051b50)}
 .plate{background:url("amelie-drawing-floor.png") center/cover;filter:blur(14px) brightness(.62);transform:scale(1.09)}
@@ -134,7 +145,7 @@ aside p{font-size:.88em}
 .folder-art::before{
  inset:0;
  transform-origin:50% 80.65%;transform:skewY(2deg) scaleY(-.58);
- mask-image:linear-gradient(transparent 63%,#0006 73%,black 82%);opacity:.35
+ --feather:linear-gradient(transparent 63%,#0006 73%,black 82%);opacity:.35
 }
 .preloading .folder-art::before{background-image:url("smart-devices-folder-closed.png")}
 .folder small,#caption{position:relative}
@@ -163,7 +174,7 @@ aside p{font-size:.88em}
 .spread img{display:block;height:auto;user-select:none}
 .spread>div{position:absolute;inset:0}
 .folder-film{pointer-events:none}
-.folder-film :is(img,video){width:100%;height:100%;position:static;display:block;mask-image:none;opacity:1}
+.folder-film :is(img,video){width:100%;height:100%;position:static;display:block;opacity:1}
 .folder-film [hidden]{display:none}
 .spread.ready .folder-film,.spread:not(.ready,.revealing) .cards,.spread:not(.revealing) :is(.glint,.mobile-glow){display:none}
 .spread.revealing{transform:scale(var(--breath));transition:none;isolation:isolate}
@@ -180,7 +191,7 @@ aside p{font-size:.88em}
 .glint{
  pointer-events:none;z-index:5;mix-blend-mode:screen;
  filter:brightness(0) invert(1) sepia(.15) hue-rotate(285deg);
- mask-image:linear-gradient(110deg,transparent calc(var(--scan) - 18%),#0002 calc(var(--scan) - 8%),#0006 calc(var(--scan) - 2%),transparent calc(var(--scan) + 5%))
+ --feather:linear-gradient(110deg,transparent calc(var(--scan) - 18%),#0002 calc(var(--scan) - 8%),#0006 calc(var(--scan) - 2%),transparent calc(var(--scan) + 5%))
 }
 .spread .glint .case{filter:none}
 .mobile-glow{position:absolute;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
@@ -201,7 +212,7 @@ aside p{font-size:.88em}
 .spread .case{filter:drop-shadow(0 12px 14px #19082666)}
 .spread::before{
  aspect-ratio:2448/762;
- transform:scaleY(-.48);mask-image:linear-gradient(transparent 60%,#0006 81%,black);
+ transform:scaleY(-.48);--feather:linear-gradient(transparent 60%,#0006 81%,black);
  opacity:0;transition:opacity .35s
 }
 .preloading .spread::before{background-image:url("folder-case.png")}
@@ -362,18 +373,18 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
 #universe{position:absolute;left:60%;top:53%;width:min(82vw,144vh);aspect-ratio:1376/768;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
 #film.finale :is(#artist,#second){opacity:0;transition:none}
 main:has(#film.finale)::before,#film.finale #universe{opacity:1}
-#universe :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transition:none;mask-image:none}
-#universe :is(#third,.motion){opacity:var(--start,0);mask-image:linear-gradient(transparent 0%,#000 2.5% 70%,#0008 78%,transparent 91%)}
+#universe :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transition:none}
+#universe :is(#third,.motion){opacity:var(--start,0);--feather:linear-gradient(transparent 0%,#000 2.5% 70%,#0008 78%,transparent 91%)}
 #universe .match{opacity:var(--hold,0);filter:blur(var(--soften,0px))}
 #universe .still,#universe .mirror{position:absolute;inset:0;opacity:0}
 /* Keep the original light trails and floor together. Feather only the outer background. */
 #universe .aura{
- mask-image:radial-gradient(ellipse 50% 42% at 50% 42%,black 52%,#000b 68%,#0003 87%,transparent),
+ --feather:radial-gradient(ellipse 50% 42% at 50% 42%,black 52%,#000b 68%,#0003 87%,transparent),
  radial-gradient(ellipse 36% 40% at 49% 66%,black 54%,#0008 73%,transparent),
  radial-gradient(ellipse 40% 18% at 49% 93%,black 41%,#0006 69%,transparent)
 }
-#universe .still{mask-image:linear-gradient(black 96%,transparent 100%)}
-#universe .mirror{transform-origin:50% 95.7%;transform:scaleY(-.72);filter:blur(3px);mask-image:linear-gradient(transparent 78%,black 95%,transparent 96%),linear-gradient(90deg,transparent 34%,black 37% 61%,transparent 64%);mask-composite:intersect}
+#universe .still{--feather:linear-gradient(black 96%,transparent 100%)}
+#universe .mirror{transform-origin:50% 95.7%;transform:scaleY(-.72);filter:blur(3px);--feather:linear-gradient(transparent 78%,black 95%,transparent 96%),linear-gradient(90deg,transparent 34%,black 37% 61%,transparent 64%)}
 #universe::before{content:"";position:absolute;left:25%;width:48%;height:12%;top:90%;background:radial-gradient(ellipse,#180824dd,transparent 46%),radial-gradient(ellipse,#f59bea88,transparent 71%);opacity:var(--ground,0)}
 #film.settled #universe :is(.still,.mirror){opacity:1;transition:opacity 1.15s cubic-bezier(.35,0,.25,1)}
 #film.settled #universe .mirror{opacity:.37}
@@ -417,11 +428,12 @@ html{scrollbar-gutter:stable;overflow-x:hidden}
 header{top:max(2.6%,env(safe-area-inset-top))}
 nav{margin:0;gap:2.6vw;position:static;transform:none;font-size:clamp(10px,3.1vw,15px)}
 .logo{font-size:clamp(19px,5.8vw,28px)}
-video,.shot{height:64%;top:7%;object-position:var(--focus) center;mask-image:linear-gradient(transparent,#000 10% 74%,transparent)}
+video,.shot{height:64%;top:7%;object-position:var(--focus) center}
+#intro{--feather:linear-gradient(transparent,#000 10% 74%,transparent)}
 #bioStill{height:64%;top:7%}
 #reflection{top:calc(7% + 55.65% + var(--down,0px));height:5vh}
 #reflection img{width:max(83.333vw,92.9vh);height:max(47.84vw,53.333vh);left:calc(80% + 20px);transform-origin:86% 94.3%;transform:translate(-86%,-94.3%) translateX(.988%) scale(1.026,-.73)}
-#first,#second,#bioStill{mask-image:linear-gradient(transparent,#000 10% 74%,transparent),linear-gradient(90deg,transparent,#000 var(--blend,0%),#000 calc(100% - var(--rim,0%)),transparent);mask-composite:intersect}
+#first,#second,#bioStill{--feather:linear-gradient(transparent,#000 10% 74%,transparent),linear-gradient(90deg,transparent,#000 var(--blend,0%),#000 calc(100% - var(--rim,0%)),transparent)}
 #film :is(#first,#second,#bioStill){transform-origin:50% 50%}
 .lead,.copy,#work .copy,#end .copy{left:var(--gap);top:auto;bottom:7%;transform:none}
 h1,.copy h2,#work h2,#end h2{font-size:min(10.3vw,6.4vh);margin:.2em 0}
@@ -1552,8 +1564,8 @@ async function rewindHome(){
    const box=shot===0?[r.left,r.top,r.width,r.height]:[x+20*stand,y,sw,sw/ratio]
    const [left,top,w,height]=box.map((v,i)=>v+(chair[i]-v)*seated)
    const rim=shot===2?stand*5:0
-   Object.assign(reel.style,{left:left+'px',top:top+'px',width:w+'px',height:height+'px',opacity:reveal*(1-home),
-     maskImage:shot===2?'linear-gradient(90deg,transparent,black '+(42*stand)+'%,black '+(100-stand*5)+'%,transparent),linear-gradient(transparent,black '+rim+'%,black '+(100-rim)+'%,transparent)':'none',maskComposite:'intersect'})
+   Object.assign(reel.style,{left:left+'px',top:top+'px',width:w+'px',height:height+'px',opacity:reveal*(1-home)})
+   reel.style.setProperty('--feather',shot===2?'linear-gradient(90deg,transparent,black '+(42*stand)+'%,black '+(100-stand*5)+'%,transparent),linear-gradient(transparent,black '+rim+'%,black '+(100-rim)+'%,transparent)':'none')
    rewindFrame=requestAnimationFrame(draw)
  }
  draw(start)
