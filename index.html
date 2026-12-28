@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Amelie. — 设计作品集</title>
 <link rel="preload" as="image" href="intro-background.png" fetchpriority="high">
-<link rel="preload" as="image" href="amelie-front.png" fetchpriority="high">
+<link rel="preload" as="image" href="amelie-front-gentle.webp" fetchpriority="high">
 <style>
 *{box-sizing:border-box}
 :root{--paper:#fff5e8;--gap:4.3vw;--soft:#f5e7f0d9;--pink:#ffbcd9}
@@ -469,7 +469,7 @@ footer{bottom:2%;gap:1em;font-size:9px}
 <body>
 <main>
 <div id="film">
-<video id="intro" poster="amelie-front.png" class="on" autoplay loop muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto">
+<video id="intro" poster="amelie-front-gentle.webp" class="on" loop muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto">
 <source src="amelie-head-alpha.webm" type="video/webm; codecs=vp8">
 <source src="amelie-head.mp4" type="video/mp4">
 <source src="intro-head-turn.mp4" type="video/mp4">
@@ -600,6 +600,8 @@ footer{bottom:2%;gap:1em;font-size:9px}
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const head=$('#intro'),film=$('#film'),foot=$('footer'),stage=$('main')
+const introStartTime=1.5
+let introStartPending=true,introStartSeeking=false
 const small=matchMedia('(max-aspect-ratio:6/5)'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
 // Choose once per visit so rotating a phone never swaps the animation mid-shot.
 const touchPages=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|MiuiBrowser/i.test(navigator.userAgent)
@@ -1159,7 +1161,9 @@ function jumpTo(dest){
  look=null
  lastStep=0
  if(dest==='home'){
-   head.currentTime=0
+   head.currentTime=introStartTime
+   introStartPending=false
+   introStartSeeking=false
    play(head)
  }
  wake()
@@ -1212,10 +1216,24 @@ function measure(){
  }
  wake()
 }
-function play(v){if(v.paused&&!reduce.matches)v.play().catch(()=>{})}
+function play(v){
+ if(v===head&&(introStartPending||introStartSeeking)){ensureIntroPlayback();return}
+ if(v.paused&&!reduce.matches)v.play().catch(()=>{})
+}
 function ensureIntroPlayback(){
  if(reduce.matches||scrollY>0||entrance||look!==null||(view&&view!=='home'))return
  active=head
+ if(introStartPending){
+  if(head.readyState<1||introStartSeeking)return
+  introStartPending=false
+  introStartSeeking=true
+  head.addEventListener('seeked',()=>{
+   introStartSeeking=false
+   ensureIntroPlayback()
+  },{once:true})
+  head.currentTime=introStartTime
+  return
+ }
  head.play().catch(()=>{})
 }
 function seek(v,t){
