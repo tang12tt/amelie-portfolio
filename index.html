@@ -801,7 +801,7 @@ const revealHome=(()=>{
   </div>
   <div class="detail-actions">
    <button id="detail-rotate" class="detail-tool" type="button" aria-label="旋转图片"><img data-src="ui-icons/rotate.svg" alt=""></button>
-   <a id="detail-download" class="detail-tool" aria-label="下载" download><img data-src="ui-icons/download.svg" alt=""></a>
+   <button id="detail-download" class="detail-tool" type="button" aria-label="下载暂未开放"><img data-src="ui-icons/download.svg" alt=""></button>
   </div>
  </div>
 </dialog>
@@ -1378,10 +1378,6 @@ function renderMobileDetailPage(){
  $('#detail-tool-prev').setAttribute('aria-disabled',String(number===1))
  $('#detail-tool-next').setAttribute('aria-disabled',String(number===pages))
  $('#mobile-detail-count').textContent=number+'/'+pages
- detailDownload.download=file
- detailDownload.href=location.protocol==='file:'
-  ?'http://127.0.0.1:8787/__download?file='+encodeURIComponent('project-details/'+file)
-  :url
  detailCanvas.setAttribute('aria-busy','true')
  detailCanvas.classList.remove('can-pan')
  $('.detail-error').hidden=true
@@ -1493,12 +1489,18 @@ function pinchGeometry(){
   distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))
  }
 }
+function pointOnArtwork(x,y){
+ const img=detailStage.firstElementChild
+ if(!img||img.tagName!=='IMG')return false
+ const box=img.getBoundingClientRect()
+ return x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom
+}
 detailCanvas.onpointerdown=e=>{
  if(!artwork||e.button!==0||contacts.size>=2)return
  detailCanvas.setPointerCapture(e.pointerId)
  contacts.set(e.pointerId,e)
  swipeStart=contacts.size===1&&e.pointerType==='touch'?e:null
- swipeStartedOnArtwork=swipeStart&&e.target===detailStage.firstElementChild
+ swipeStartedOnArtwork=Boolean(swipeStart&&pointOnArtwork(e.clientX,e.clientY))
  if(!swipeStart)lastTap=null
 }
 detailCanvas.onpointermove=e=>{
@@ -1541,7 +1543,7 @@ detailCanvas.onpointerup=e=>{
  swipeStartedOnArtwork=false
 }
 detailCanvas.onpointercancel=detailCanvas.onlostpointercapture=e=>{
- if(contacts.delete(e.pointerId))swipeStart=lastTap=null
+ if(contacts.delete(e.pointerId)){swipeStart=lastTap=null;swipeStartedOnArtwork=false}
 }
 function closeMobileProjects(fromHistory=false){
  if(!mobileProjectsOpen)return
@@ -2164,6 +2166,7 @@ spread.addEventListener('pointerup',e=>{
 spread.addEventListener('pointercancel',e=>{if(spreadSwipe?.id===e.pointerId)spreadSwipe=null})
 const detailClose=$('#mobile-detail-close')
 detailClose.onclick=closeMobileDetail
+detailDownload.onclick=()=>showDetailBoundaryHint('暂未开放下载哦')
 // A quick swipe can suppress the next synthetic click on touch screens.
 detailClose.addEventListener('touchend',e=>{
  const touch=e.changedTouches[0]
