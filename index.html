@@ -288,6 +288,8 @@ main:has(#preview.projects-open)>header,main:has(#preview.projects-open)>footer,
 .project-card.is-current:hover,.project-card.is-current:focus-visible{transform:translate(-50%,-50%) scale(1.018)}
 .project-card:focus-visible{outline:2px solid var(--pink);outline-offset:8px}
 .project-card figure{position:relative;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+.project-card figure.no-cover{aspect-ratio:920/520;background:linear-gradient(120deg,#563268,#261334)}
+.carousel-arrow[hidden]{display:none}
 .project-card figure::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:30%;pointer-events:none;background:linear-gradient(transparent,#10051bb8)}
 .project-card img{display:block;width:100%;height:auto;aspect-ratio:920/520;object-fit:fill;background:transparent;filter:saturate(.9) contrast(1.03)}
 .project-card figcaption{position:absolute;z-index:2;left:clamp(16px,1.7vw,28px);right:clamp(16px,1.7vw,28px);bottom:clamp(13px,1.6vw,24px);display:flex;justify-content:space-between;gap:1em;margin:0;color:var(--paper);font-size:clamp(11px,.78vw,15px);letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 10px #08030dcc}
@@ -1139,20 +1141,83 @@ const preview=$('#preview'),projectView=$('#mobile-projects'),projectGrid=$('#mo
 const detailView=$('#mobile-detail'),detailStage=$('#mobile-detail-stage'),detailCanvas=$('.detail-canvas')
 const detailPrev=$('#mobile-detail-prev'),detailNext=$('#mobile-detail-next'),detailDownload=$('#detail-download')
 const zoomIn=$('#detail-zoom-in'),zoomOut=$('#detail-zoom-out'),sizeButton=$('#detail-size'),rotateButton=$('#detail-rotate')
-const projectCollections={
- mobile:{folder:'mobile-apps',label:'移动应用',title:'Mobile apps.',description:'从指尖出发，打磨每一次轻触。',projects:[
- {id:'62',name:'Project 62',pages:6},{id:'67',name:'Project 67',pages:9},{id:'22',name:'Project 22',pages:9},{id:'33',name:'Project 33',pages:7},{id:'36',name:'Project 36',pages:5},
- {id:'05',name:'Project 05',pages:3},{id:'52',name:'Project 52',pages:4},{id:'47',name:'Project 47',pages:3},{id:'68',name:'Project 68',pages:1},{id:'18',name:'Project 18',pages:1}
- ]},
- hardware:{folder:'smart-devices',label:'智能硬件',title:'Smart devices.',description:'在实体按键与屏幕间，寻找自然的回应。',projects:[
-   ['24',1],['34',4],['35',5],['44',1],['53',20],['60',1],['57',6],['65',5],['16',8],['08',9],['23',2],['19',9],['29',4],['31',2],
-   ['03',5],['11',1],['14',2],['17',3],['25',5],['28',2],['30',5],['43',10],['46',3],['56',2],['63',2],['64',2],['66',1]
- ].map(([id,pages])=>({id,name:'Project '+id,pages}))},
- desktop:{folder:'desktop-web',label:'桌面网页',title:'Desktop web.',description:'让复杂的信息，也有清晰的阅读顺序。',projects:[
-   ['06',3],['09',52],['10',2],['13',21],['15',2],['20',22],['21',1],['26',16],['05',3],
-   ['27',2],['37',4],['38',1],['39',1],['40',1],['42',1],['54',1],['55',6]
- ].map(([id,pages])=>({id,name:'Project '+id,pages}))},
- brand:{folder:'brand-design',label:'品牌平面',title:'Brand design.',description:'从一个图形开始，让品牌有了表情。',projects:'00 01 02 04 07 12 32 41 45 48 49 50 51 58 61'.split(' ').map(id=>({id,name:'Project '+id,pages:1}))}
+const projectCollections=/* catalog:start */
+{"mobile":{"folder":"mobile-apps","label":"移动应用","title":"Mobile apps.","description":"从指尖出发，打磨每一次轻触。","projects":[
+  {"id":"62","name":"Project 62","cover":"mobile-apps/62-001.png","details":["project-details/62-001.png","project-details/62-002.png","project-details/62-003.png","project-details/62-004.png","project-details/62-005.png","project-details/62-006.png"]},
+  {"id":"67","name":"Project 67","cover":"mobile-apps/67-001.png","details":["project-details/67-001.png","project-details/67-002.png","project-details/67-003.png","project-details/67-004.png","project-details/67-005.png","project-details/67-006.png","project-details/67-007.png","project-details/67-008.png","project-details/67-009.png"]},
+  {"id":"22","name":"Project 22","cover":"mobile-apps/22-001.png","details":["project-details/22-001.png","project-details/22-002.png","project-details/22-003.png","project-details/22-004.png","project-details/22-005.png","project-details/22-006.png","project-details/22-007.png","project-details/22-008.png","project-details/22-009.png"]},
+  {"id":"33","name":"Project 33","cover":"mobile-apps/33-001.png","details":["project-details/33-001.png","project-details/33-002.png","project-details/33-003.png","project-details/33-004.png","project-details/33-005.png","project-details/33-006.png","project-details/33-007.png"]},
+  {"id":"36","name":"Project 36","cover":"mobile-apps/36-001.png","details":["project-details/36-001.png","project-details/36-002.png","project-details/36-003.png","project-details/36-004.png","project-details/36-005.png"]},
+  {"id":"05","name":"Project 05","cover":"mobile-apps/05-001.png","details":["project-details/05-001.png","project-details/05-002.png","project-details/05-003.png"]},
+  {"id":"52","name":"Project 52","cover":"mobile-apps/52-001.png","details":["project-details/52-001.png","project-details/52-002.png","project-details/52-003.png","project-details/52-004.png"]},
+  {"id":"47","name":"Project 47","cover":"mobile-apps/47-001.png","details":["project-details/47-001.png","project-details/47-002.png","project-details/47-003.png"]},
+  {"id":"68","name":"Project 68","cover":"mobile-apps/68-001.png","details":["project-details/68-001.png"]},
+  {"id":"18","name":"Project 18","cover":"mobile-apps/18-001.png","details":["project-details/18-001.png"]}]},
+"hardware":{"folder":"smart-devices","label":"智能硬件","title":"Smart devices.","description":"在实体按键与屏幕间，寻找自然的回应。","projects":[
+  {"id":"24","name":"Project 24","cover":"smart-devices/24-001.png","details":["project-details/24-001.png"]},
+  {"id":"34","name":"Project 34","cover":"smart-devices/34-001.png","details":["project-details/34-001.png","project-details/34-002.png","project-details/34-003.png","project-details/34-004.png"]},
+  {"id":"35","name":"Project 35","cover":"smart-devices/35-001.png","details":["project-details/35-001.png","project-details/35-002.png","project-details/35-003.png","project-details/35-004.png","project-details/35-005.png"]},
+  {"id":"44","name":"Project 44","cover":"smart-devices/44-001.png","details":["project-details/44-001.png"]},
+  {"id":"53","name":"Project 53","cover":"smart-devices/53-001.png","details":["project-details/53-001.png","project-details/53-002.png","project-details/53-003.png","project-details/53-004.png","project-details/53-005.png","project-details/53-006.png","project-details/53-007.png","project-details/53-008.png","project-details/53-009.png","project-details/53-010.png","project-details/53-011.png","project-details/53-012.png","project-details/53-013.png","project-details/53-014.png","project-details/53-015.png","project-details/53-016.png","project-details/53-017.png","project-details/53-018.png","project-details/53-019.png","project-details/53-020.png"]},
+  {"id":"60","name":"Project 60","cover":"smart-devices/60-001.png","details":["project-details/60-001.png"]},
+  {"id":"57","name":"Project 57","cover":"smart-devices/57-001.png","details":["project-details/57-001.png","project-details/57-002.png","project-details/57-003.png","project-details/57-004.png","project-details/57-005.png","project-details/57-006.png"]},
+  {"id":"65","name":"Project 65","cover":"smart-devices/65-001.png","details":["project-details/65-001.png","project-details/65-002.png","project-details/65-003.png","project-details/65-004.png","project-details/65-005.png"]},
+  {"id":"16","name":"Project 16","cover":"smart-devices/16-001.png","details":["project-details/16-001.png","project-details/16-002.png","project-details/16-003.png","project-details/16-004.png","project-details/16-005.png","project-details/16-006.png","project-details/16-007.png","project-details/16-008.png"]},
+  {"id":"08","name":"Project 08","cover":"smart-devices/08-001.png","details":["project-details/08-001.png","project-details/08-002.png","project-details/08-003.png","project-details/08-004.png","project-details/08-005.png","project-details/08-006.png","project-details/08-007.png","project-details/08-008.png","project-details/08-009.png"]},
+  {"id":"23","name":"Project 23","cover":"smart-devices/23-001.png","details":["project-details/23-001.png","project-details/23-002.png"]},
+  {"id":"19","name":"Project 19","cover":"smart-devices/19-001.png","details":["project-details/19-001.png","project-details/19-002.png","project-details/19-003.png","project-details/19-004.png","project-details/19-005.png","project-details/19-006.png","project-details/19-007.png","project-details/19-008.png","project-details/19-009.png"]},
+  {"id":"29","name":"Project 29","cover":"smart-devices/29-001.png","details":["project-details/29-001.png","project-details/29-002.png","project-details/29-003.png","project-details/29-004.png"]},
+  {"id":"31","name":"Project 31","cover":"smart-devices/31-001.png","details":["project-details/31-001.png","project-details/31-002.png"]},
+  {"id":"03","name":"Project 03","cover":"smart-devices/03-001.png","details":["project-details/03-001.png","project-details/03-002.png","project-details/03-003.png","project-details/03-004.png","project-details/03-005.png"]},
+  {"id":"11","name":"Project 11","cover":"smart-devices/11-001.png","details":["project-details/11-001.png"]},
+  {"id":"14","name":"Project 14","cover":"smart-devices/14-001.png","details":["project-details/14-001.png","project-details/14-002.png"]},
+  {"id":"17","name":"Project 17","cover":"smart-devices/17-001.png","details":["project-details/17-001.png","project-details/17-002.png","project-details/17-003.png"]},
+  {"id":"25","name":"Project 25","cover":"smart-devices/25-001.png","details":["project-details/25-001.png","project-details/25-002.png","project-details/25-003.png","project-details/25-004.png","project-details/25-005.png"]},
+  {"id":"28","name":"Project 28","cover":"smart-devices/28-001.png","details":["project-details/28-001.png","project-details/28-002.png"]},
+  {"id":"30","name":"Project 30","cover":"smart-devices/30-001.png","details":["project-details/30-001.png","project-details/30-002.png","project-details/30-003.png","project-details/30-004.png","project-details/30-005.png"]},
+  {"id":"43","name":"Project 43","cover":"smart-devices/43-001.png","details":["project-details/43-001.png","project-details/43-002.png","project-details/43-003.png","project-details/43-004.png","project-details/43-005.png","project-details/43-006.png","project-details/43-007.png","project-details/43-008.png","project-details/43-009.png","project-details/43-010.png"]},
+  {"id":"46","name":"Project 46","cover":"smart-devices/46-001.png","details":["project-details/46-001.png","project-details/46-002.png","project-details/46-003.png"]},
+  {"id":"56","name":"Project 56","cover":"smart-devices/56-001.png","details":["project-details/56-001.png","project-details/56-002.png"]},
+  {"id":"63","name":"Project 63","cover":"smart-devices/63-001.png","details":["project-details/63-001.png","project-details/63-002.png"]},
+  {"id":"64","name":"Project 64","cover":"smart-devices/64-001.png","details":["project-details/64-001.png","project-details/64-002.png"]},
+  {"id":"66","name":"Project 66","cover":"smart-devices/66-001.png","details":["project-details/66-001.png"]}]},
+"desktop":{"folder":"desktop-web","label":"桌面网页","title":"Desktop web.","description":"让复杂的信息，也有清晰的阅读顺序。","projects":[
+  {"id":"06","name":"Project 06","cover":"desktop-web/06-001.png","details":["project-details/06-001.png","project-details/06-002.png","project-details/06-003.png"]},
+  {"id":"09","name":"Project 09","cover":"desktop-web/09-001.png","details":["project-details/09-001.png","project-details/09-002.png","project-details/09-006.png","project-details/09-007.png","project-details/09-009.png","project-details/09-012.png","project-details/09-013.png","project-details/09-014.png","project-details/09-023.png","project-details/09-025.png","project-details/09-037.png"]},
+  {"id":"10","name":"Project 10","cover":"desktop-web/10-001.png","details":["project-details/10-001.png","project-details/10-002.png"]},
+  {"id":"13","name":"Project 13","cover":"desktop-web/13-001.png","details":["project-details/13-001.png","project-details/13-002.png","project-details/13-003.png","project-details/13-004.png","project-details/13-005.png","project-details/13-006.png","project-details/13-007.png","project-details/13-010.png","project-details/13-011.png","project-details/13-012.png","project-details/13-014.png","project-details/13-015.png","project-details/13-016.png","project-details/13-018.png","project-details/13-020.png","project-details/13-021.png"]},
+  {"id":"15","name":"Project 15","cover":"desktop-web/15-001.png","details":["project-details/15-001.png","project-details/15-002.png"]},
+  {"id":"20","name":"Project 20","cover":"desktop-web/20-001.png","details":["project-details/20-001.png","project-details/20-002.png","project-details/20-003.png","project-details/20-004.png","project-details/20-005.png","project-details/20-006.png","project-details/20-007.png","project-details/20-008.png","project-details/20-009.png","project-details/20-010.png","project-details/20-011.png","project-details/20-012.png","project-details/20-013.png","project-details/20-014.png","project-details/20-015.png","project-details/20-016.png","project-details/20-017.png","project-details/20-018.png","project-details/20-019.png","project-details/20-020.png","project-details/20-021.png","project-details/20-022.png"]},
+  {"id":"21","name":"Project 21","cover":"desktop-web/21-001.png","details":["project-details/21-001.png"]},
+  {"id":"26","name":"Project 26","cover":"desktop-web/26-001.png","details":["project-details/26-001.png","project-details/26-002.png","project-details/26-005.png","project-details/26-006.png","project-details/26-008.png","project-details/26-010.png","project-details/26-013.png","project-details/26-015.png","project-details/26-016.png","project-details/26-004.png"]},
+  {"id":"05","name":"Project 05","cover":"desktop-web/05-001.png","details":["project-details/05-001.png","project-details/05-002.png","project-details/05-003.png"]},
+  {"id":"27","name":"Project 27","cover":"desktop-web/27-001.png","details":["project-details/27-001.png","project-details/27-002.png"]},
+  {"id":"37","name":"Project 37","cover":"desktop-web/37-001.png","details":["project-details/37-002.png","project-details/37-003.png","project-details/37-001.png"]},
+  {"id":"38","name":"Project 38","cover":"desktop-web/38-001.png","details":["project-details/38-001.png"]},
+  {"id":"39","name":"Project 39","cover":"desktop-web/39-001.png","details":["project-details/39-001.png"]},
+  {"id":"40","name":"Project 40","cover":"desktop-web/40-001.png","details":["project-details/40-001.png"]},
+  {"id":"42","name":"Project 42","cover":"desktop-web/42-001.png","details":["project-details/42-001.png"]},
+  {"id":"54","name":"Project 54","cover":"desktop-web/54-001.png","details":["project-details/54-001.png"]},
+  {"id":"55","name":"Project 55","cover":"desktop-web/55-001.png","details":["project-details/55-001.png","project-details/55-002.png","project-details/55-003.png","project-details/55-004.png","project-details/55-005.png","project-details/55-006.png"]}]},
+"brand":{"folder":"brand-design","label":"品牌平面","title":"Brand design.","description":"从一个图形开始，让品牌有了表情。","projects":[
+  {"id":"00","name":"Project 00","cover":"brand-design/00-001.png","details":["project-details/00-001.png"]},
+  {"id":"01","name":"Project 01","cover":"brand-design/01-001.png","details":["project-details/01-001.png"]},
+  {"id":"02","name":"Project 02","cover":"brand-design/02-001.png","details":["project-details/02-001.png"]},
+  {"id":"04","name":"Project 04","cover":"brand-design/04-001.png","details":["project-details/04-001.png"]},
+  {"id":"07","name":"Project 07","cover":"brand-design/07-001.png","details":["project-details/07-001.png"]},
+  {"id":"12","name":"Project 12","cover":"brand-design/12-001.png","details":["project-details/12-001.png"]},
+  {"id":"32","name":"Project 32","cover":"brand-design/32-001.png","details":["project-details/32-001.png"]},
+  {"id":"41","name":"Project 41","cover":"brand-design/41-001.png","details":["project-details/41-001.png"]},
+  {"id":"45","name":"Project 45","cover":"brand-design/45-001.png","details":["project-details/45-001.png"]},
+  {"id":"48","name":"Project 48","cover":"brand-design/48-001.png","details":["project-details/48-001.png"]},
+  {"id":"49","name":"Project 49","cover":"brand-design/49-001.png","details":["project-details/49-001.png"]},
+  {"id":"50","name":"Project 50","cover":"brand-design/50-001.png","details":["project-details/50-001.png"]},
+  {"id":"51","name":"Project 51","cover":"brand-design/51-001.png","details":["project-details/51-001.png"]},
+  {"id":"58","name":"Project 58","cover":"brand-design/58-001.png","details":["project-details/58-001.png"]},
+  {"id":"61","name":"Project 61","cover":"brand-design/61-001.png","details":["project-details/61-001.png"]}]}}
+/* catalog:end */
+for(const category of Object.values(projectCollections)){
+ for(const project of category.projects)project.pages=project.details.length
 }
 let activeProjectCategory='mobile',mobileProjects=projectCollections.mobile.projects
 let mobileProjectsOpen=false,mobileProjectIndex=0,mobileDetailProject=null,mobileDetailIndex=0,projectHintTimer,coverSwipe=null,spreadSwipe=null,suppressCoverClick=false
@@ -1168,82 +1233,10 @@ function openProjectCover(card){
    renderMobileCarousel()
    if(!small.matches||!project.pages)return
  }
- if(!project.pages){showProjectHint('此分类暂时只展示封面预览');return}
+ if(!project.pages){showProjectHint('这个项目暂时只展示封面');return}
  openProjectDetail(project)
 }
-// Width / height from the project-details PNG headers, per project or per page.
-// Fit the placeholder with the same proportions before the image bytes arrive.
-const detailRatios={
- '00':0.201654,
- '01':0.280112,
- '02':0.17425,
- '03':[1.6,1.055046,1.055046,1.055046,1.055046],
- '04':0.356379,
- '05':0.75,
- '06':[0.614118,0.927176,0.520958],
- '07':0.362992,
- '08':[1.333333,2.38961,1.559322,2.38961,2.044444,1.539749,2.38961,2.348437,1.135102],
- '09':[0.558887,0.544506,0.714416,0.544506,0.638662,0.645773,0.638662,0.746425,0.699419,2.309735,2.309735,2.165975,1.275244,1.14978,0.910995,0.910995,2.263006,2.263006,1.992366,2.165975,2.165975,2.309735,1.085239,0.997452,0.997452,1.085239,1.085239,0.997452,0.997452,0.997452,1.085239,1.085239,1.085239,0.997452,1.085239,1.085239,1.085239,1.085239,0.997452,1.085239,1.085239,1.085239,1.085239,0.675291,1.085239,1.085239,1.085239,1.085239,1.085239,1.085239,1.085239,1.085239],
- '10':[1.622992,0.613507],
- '11':1.634829,
- '12':0.62435,
- '13':[0.643914,1.126619,0.833866,1.241872,0.920635,0.7684,0.706041,2.165975,2.165975,0.757986,1.98731,1.395722,1.98731,0.648985,0.971464,0.696619,0.734866,1.093575,0.930142,0.639967,0.553944],
- '14':[1.533333,1.777778],
- '15':[0.403608,0.559286],
- '16':[2.31427,2.275073,1.591921,2.275073,2.275073,2.275073,2.275073,2.275073],
- '17':1.533333,
- '18':0.75,
- '19':2.31427,
- '20':[0.606037,0.441624,0.313388,0.390816,0.396757,0.920635,0.581292,0.546406,0.5182,0.522,0.529412,0.490141,0.5182,0.546406,0.546406,0.523571,0.421308,0.920635,0.687445,0.591613,0.542432,0.779492],
- '21':0.610764,
- '22':[0.75,0.545413,0.545413,0.594771,0.594771,0.545413,0.594771,0.545413,0.107873],
- '23':2.31427,
- '24':2.31427,
- '25':2.31427,
- '26':[0.560911,0.765856,1.483771,0.66459,1.708185,0.736761,0.610051,0.381486,0.381486,0.544835,0.70073,2.618729,0.559286,2.618729,0.420968,0.435],
- '27':[0.228354,0.45007],
- '28':2.31427,
- '29':[2.554647,2.589299,2.45269,1.512885],
- '30':2.31427,
- '31':2.31427,
- '32':0.448651,
- '33':[1.563462,1.717949,1.717949,1.717949,1.903846,0.58209,1.717949],
- '34':2.31427,
- '35':2.31427,
- '36':0.75,
- '37':1.935723,
- '38':0.243531,
- '39':0.442498,
- '40':0.55355,
- '41':1.055235,
- '42':0.308407,
- '43':2.31427,
- '44':2.31427,
- '45':2.42915,
- '46':0.554273,
- '47':0.75,
- '48':0.481203,
- '49':1.352422,
- '50':0.383323,
- '51':0.337241,
- '52':0.75,
- '53':0.554273,
- '54':0.280645,
- '55':[1.669565,1.777778,1.777778,1.777778,1.777778,1.777778],
- '56':2.31427,
- '57':0.554273,
- '58':1.392157,
- '60':2.31427,
- '61':1.364256,
- '62':0.75,
- '63':0.554273,
- '64':0.554273,
- '65':2.31427,
- '66':2.31427,
- '67':0.75,
- '68':0.472765
-}
-function waitForArtwork(img,ratio){
+function waitForArtwork(img){
  const target=img.parentElement
  target.setAttribute('aria-busy','true')
  let loader
@@ -1265,9 +1258,36 @@ function watchCover(img){
  img.onerror=finish
 }
 function renderMobileCarousel(){
- const collection=projectCollections[activeProjectCategory]
- projectTrack.innerHTML=mobileProjects.map((project,index)=>`<button class="project-card ${carouselDistance(index)}" data-project="${project.id}" data-index="${index}" aria-label="${project.name}"><figure><img src="${collection.folder}/${project.id}-001.png" alt="${project.name}" loading="lazy" decoding="async"><figcaption><span>${project.name}</span><span>VIEW / 查看</span></figcaption></figure></button>`).join('')
+ const cards=mobileProjects.map((project,index)=>{
+   const card=document.createElement('button')
+   card.className='project-card '+carouselDistance(index)
+   card.dataset.index=index
+   card.dataset.project=project.id
+   card.setAttribute('aria-label',project.name)
+   const figure=document.createElement('figure')
+   const caption=document.createElement('figcaption')
+   const name=document.createElement('span'),label=document.createElement('span')
+   name.textContent=project.name
+   label.textContent='VIEW / 查看'
+   caption.append(name,label)
+   if(project.cover){
+     const img=new Image()
+     img.alt=project.name
+     img.loading='lazy'
+     img.decoding='async'
+     img.src=project.cover
+     figure.append(img)
+   }else figure.classList.add('no-cover')
+   figure.append(caption)
+   card.append(figure)
+   return card
+ })
+ projectTrack.replaceChildren(...cards)
  projectTrack.querySelectorAll('img').forEach(watchCover)
+ $('#mobile-project-total').textContent=String(cards.length).padStart(2,'0')
+ projectProgress.hidden=!cards.length
+ $('#mobile-project-prev').hidden=$('#mobile-project-next').hidden=cards.length<2
+ if(!cards.length)showProjectHint('这个分类暂时没有作品')
  all('#mobile-project-track .project-card').forEach(card=>card.onclick=()=>{
    if(small.matches&&suppressCoverClick){suppressCoverClick=false;return}
    openProjectCover(card)
@@ -1301,6 +1321,7 @@ function setProjectCategory(key){
  renderMobileCarousel()
 }
 function moveMobileProject(step){
+ if(!mobileProjects.length)return
  mobileProjectIndex=(mobileProjectIndex+step+mobileProjects.length)%mobileProjects.length
  renderMobileCarousel()
 }
@@ -1369,8 +1390,7 @@ function renderMobileDetailPage(){
  stopDetailWait?.()
  const {id,pages}=mobileDetailProject
  const number=mobileDetailIndex+1
- const file=id+'-'+String(number).padStart(3,'0')+'.png'
- const url='project-details/'+file
+ const url=mobileDetailProject.details[mobileDetailIndex]
  resetDetailGesture()
  artwork=null
  detailPrev.setAttribute('aria-disabled',String(number===1))
@@ -1406,8 +1426,7 @@ function renderMobileDetailPage(){
    $('.detail-error').hidden=false
  }
  detailStage.replaceChildren(img)
- const ratios=detailRatios[id]
- stopDetailWait=waitForArtwork(img,Array.isArray(ratios)?ratios[mobileDetailIndex]:ratios)
+ stopDetailWait=waitForArtwork(img)
  img.src=url
 }
 
