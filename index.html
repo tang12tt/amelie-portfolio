@@ -1312,6 +1312,7 @@ function openMobileProjects(){
  if(!opened||view!=='preview')return
  renderMobileProjects()
  mobileProjectsOpen=true
+ pushPortfolioLevel('projects')
  document.documentElement.style.overflow='hidden'
  preview.classList.add('projects-open')
  projectView.inert=false
@@ -1327,12 +1328,14 @@ function openProjectDetail(project){
  if(!mobileProjectsOpen||detailView.open)return
  mobileDetailProject=project
  mobileDetailIndex=0
+ pushPortfolioLevel('detail')
  preview.classList.add('detail-open')
  detailView.showModal()
  renderMobileDetailPage()
 }
-function closeMobileDetail(){
+function closeMobileDetail(fromHistory=false){
  if(!detailView.open)return
+ if(!fromHistory){requestPortfolioBack('detail',()=>closeMobileDetail(true));return}
  detailView.close()
  preview.classList.remove('detail-open')
  mobileDetailProject=artwork=null
@@ -1540,9 +1543,11 @@ detailCanvas.onpointerup=e=>{
 detailCanvas.onpointercancel=detailCanvas.onlostpointercapture=e=>{
  if(contacts.delete(e.pointerId))swipeStart=lastTap=null
 }
-function closeMobileProjects(){
+function closeMobileProjects(fromHistory=false){
  if(!mobileProjectsOpen)return
- closeMobileDetail()
+ if(!fromHistory&&history.state?.[portfolioHistoryKey]==='detail'){history.back();return}
+ if(!fromHistory){requestPortfolioBack('projects',()=>closeMobileProjects(true));return}
+ closeMobileDetail(true)
  mobileProjectsOpen=false
  $('#caption').textContent='选择一张卡片，预览设计方向'
  preview.classList.remove('projects-open')
@@ -1592,6 +1597,7 @@ function openFolder(readyToPlay=false){
  }
  cancelChapterWait()
  opened=true
+ pushPortfolioLevel('folder')
  folderImage.hidden=true
  if(reduce.matches)showCards()
  else if(useWebP)fallbackFolder()
@@ -1602,9 +1608,10 @@ function openFolder(readyToPlay=false){
  }
  wake()
 }
-function closeFolder(){
+function closeFolder(fromHistory=false){
+ if(!fromHistory&&history.state?.[portfolioHistoryKey]){history.back();return}
  cancelChapterWait()
- closeMobileProjects()
+ closeMobileProjects(true)
  opened=false
  clearTimeout(folderTimer)
  cancelAnimationFrame(revealFrame)
@@ -1614,6 +1621,11 @@ function closeFolder(){
  spread.classList.remove('ready','revealing')
  wake()
 }
+addEventListener('popstate',()=>{
+ if(detailView.open){closeMobileDetail(true);return}
+ if(mobileProjectsOpen){closeMobileProjects(true);return}
+ if(opened)closeFolder(true)
+})
 let stops={},range=1,p=0,frame=0,active,view,look=null
 const poses={front:0,right:1.4,up:3.32,left:4.95,down:6.36}
 const universe=$('#universe'),motion=$('#universe .motion'),artist=$('#artist')
@@ -2114,6 +2126,14 @@ if(touchPages){
  })
 }
 const defaultCaption='选择一张卡片，预览设计方向'
+const portfolioHistoryKey='ameliePortfolioLevel'
+function pushPortfolioLevel(level){
+ history.pushState({...history.state,[portfolioHistoryKey]:level},'',location.href)
+}
+function requestPortfolioBack(level,closeNow){
+ if(history.state?.[portfolioHistoryKey]===level){history.back();return}
+ closeNow()
+}
 const captions=['移动应用 · 手机端界面设计，让每一次轻触都自然顺手。','桌面网页 · 网页设计，让信息层次清晰，浏览更轻松。','智能硬件 · 学习机、游戏机、机载平板与电子相册，探索不同设备上的界面体验。','品牌平面 · 从一个图形开始，让品牌有了表情。']
 all('.spread button').forEach((el,i)=>{
  const showCaption=()=>{$('#caption').textContent=captions[i]}
