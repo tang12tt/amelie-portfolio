@@ -689,7 +689,7 @@ const revealHome=(()=>{
 <main>
 <div id="film">
 <img id="intro" class="shot on" src="amelie-front-gentle.webp" data-animation="amelie-head-mobile.webp" fetchpriority="high" alt="">
-<img id="first" class="shot" data-video="intro-to-bio.mp4" data-animation="intro-to-bio.webp" alt="">
+<img id="first" class="shot" data-video="intro-to-bio.mp4?v=2" data-animation="intro-to-bio.webp?v=2" alt="">
 <div id="bioStill" aria-hidden="true">
 <img data-src="amelie-bio.png" alt="">
 <img id="bioHD" data-src="amelie-bio-pose.png" alt="">
@@ -873,12 +873,13 @@ new ResizeObserver(([{target,contentRect}])=>{
 const folderClip=touchPages?null:inlineVideo('amelie-folder.webm')
 if(folderClip)folderImage.after(folderClip)
 const useWebP=touchPages||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent)
+const localFiles=location.protocol==='file:'
 const animations=new Map()
 function preloadAnimation(img,priority=img===head?'high':'low'){
  const file=img.dataset.animation
  if(!animations.has(file)){
    // A fresh URL for the cached bytes starts each replay at frame one.
-   const bytes=location.protocol==='file:'?loadStill(file).then(()=>null):
+   const bytes=localFiles?loadStill(file).then(()=>null):
      fetch(file,{priority}).then(r=>r.ok?r.blob():null).catch(()=>null)
    animations.set(file,bytes)
  }
@@ -887,8 +888,10 @@ function preloadAnimation(img,priority=img===head?'high':'low'){
 function loadStill(url){
  return new Promise(resolve=>{
    const img=new Image()
-   img.onload=()=>img.decode?img.decode().catch(()=>{}).then(resolve):resolve()
-   img.onerror=()=>resolve()
+   img.onload=async()=>{
+     try{await img.decode?.();resolve(true)}catch{resolve(false)}
+   }
+   img.onerror=()=>resolve(false)
    img.src=url
  })
 }
@@ -1011,6 +1014,11 @@ function waitForChapter(img,onReady,onFail,dest){
      }
    })
  }
+ // Local WebPs load through an image URL, without a fetch response or Blob.
+ if(localFiles){
+   loadStill(img.dataset.animation).then(ok=>finish(ok))
+   return
+ }
  preloadAnimation(img,'high').then(async blob=>{
    if(pendingChapter!==record)return
    if(blob&&window.createImageBitmap){
@@ -1048,6 +1056,7 @@ function preloadSections(){
 function afterIntroPaint(){
  requestAnimationFrame(()=>requestAnimationFrame(preloadSections))
 }
+let localReplay=0
 function startImage(img,onStart,onFail){
  stopImage(img)
  // Network readiness is handled before leaving the previous chapter.
@@ -1061,12 +1070,18 @@ function startImage(img,onStart,onFail){
  }
  function fail(){release();onFail()}
  img.cancelAnimation=release
- preloadAnimation(img).then(blob=>{
+ const ready=localFiles?Promise.resolve(null):preloadAnimation(img)
+ ready.then(blob=>{
    if(img.cancelAnimation!==release)return
    img.onload=()=>{release();onStart()}
    img.onerror=fail
    if(blob)objectURL=URL.createObjectURL(blob)
-   img.src=objectURL||img.dataset.animation
+   if(localFiles){
+     // Each replay needs a new URL to restart a one-shot animated WebP.
+     const url=new URL(img.dataset.animation,document.baseURI)
+     url.searchParams.set('play',++localReplay)
+     img.src=url.href
+   }else img.src=objectURL||img.dataset.animation
  })
 }
 function stopImage(img){
@@ -1650,7 +1665,7 @@ addEventListener('popstate',()=>{
 let stops={},range=1,p=0,frame=0,active,view,look=null
 const poses={front:0,right:1.4,up:3.32,left:4.95,down:6.36}
 const universe=$('#universe'),motion=$('#universe .motion'),artist=$('#artist')
-const shotLength=5.042
+const introLength=84/24,shotLength=5.042
 let lastStep=0,entrance='',frontSince=0,origin=null,webpStart=0
 function beginTransition(name){
  preloadSections()
@@ -1817,7 +1832,7 @@ function followHead(){
  wake()
 }
 function measure(){
- const [x,y,z]=[a,b,c].map(v=>Number.isFinite(v.duration)&&v.duration>0?v.duration:shotLength)
+ const [x,y,z]=[a,b,c].map(v=>Number.isFinite(v.duration)&&v.duration>0?v.duration:v===a?introLength:shotLength)
  const total=x+y+z,unit=.75/total
  const bio=x*unit,work=bio+.075+y*unit
  stops={home:0,bio:bio+.034,work:work+.032,end:1,
@@ -1839,7 +1854,7 @@ function measure(){
 let introRequest=0
 async function playMobileIntro(){
  const request=++introRequest
- const blob=location.protocol==='file:'?null:await preloadAnimation(head)
+ const blob=localFiles?null:await preloadAnimation(head)
  if(request!==introRequest||active!==head||entrance||reduce.matches)return
  const url=blob?URL.createObjectURL(blob):head.dataset.animation
  head.onerror=()=>{head.onerror=null;head.src=introPoster}
@@ -1898,7 +1913,7 @@ function render(){
  }
  if(entrance){
    const t=entrance==='toEnd'?elapsed(c):entrance==='toWork'?elapsed(b):elapsed(a)
-   if((touchPages||!motion.hidden)&&t>=shotLength){
+   if((touchPages||!motion.hidden)&&t>=(entrance==='playing'?introLength:shotLength)){
      if(entrance==='toEnd')finishEnd()
      else if(entrance==='toWork')finishWork()
      else finishBio()
@@ -1906,7 +1921,7 @@ function render(){
    }
    p=entrance==='toEnd'?five+(1-five)*clamp(t/shotLength):
      entrance==='toWork'?two+(three-two)*clamp(t/(b.duration||shotLength)):
-     entrance==='playing'?one*clamp(t/(a.duration||shotLength)):0
+     entrance==='playing'?one*clamp(t/(a.duration||introLength)):0
    wake()
  }else if(!touchPages){
    p+=(target-p)*(reduce.matches?1:.24)
@@ -1933,14 +1948,17 @@ function render(){
  }
  if(v===head&&look!==null)followHead()
  else if(!touchPages&&!entrance){
-   if(v===a&&scene!=='bio')seek(a,clamp(p/one)*(a.duration||5))
+   if(v===a&&scene!=='bio')seek(a,clamp(p/one)*(a.duration||introLength))
    else if(v===b&&!(b.ended&&p>=three))seek(b,clamp((p-two)/(three-two))*(b.duration||5))
  }
  film.classList.toggle('finale',v===c)
  film.classList.toggle('settled',scene==='end')
  if(v===c)placeEnd(elapsed(c),scene==='end')
  const workPose=ease((p-two)/(three-two))*(1-ease((p-five)/.11))
- const pose=ease((p/one-.52)/.48)*(1-workPose)
+ // The close-up was trimmed. Keep the framing and mask timed to the unchanged ending.
+ const introProgress=1-(1-p/one)*introLength/shotLength
+ const standingPose=ease((introProgress-.52)/.48)
+ const pose=standingPose*(1-workPose)
  film.classList.toggle('seated',inWork&&!entrance)
  film.classList.toggle('standing',scene==='bio')
  film.classList.toggle('handoff',entrance==='align'||entrance==='playing'&&elapsed(a)<.55)
@@ -1949,9 +1967,9 @@ function render(){
  film.style.setProperty('--offset',20*pose+'px')
  film.style.setProperty('--down',(small.matches?2.2:4)*pose+'vh')
  film.style.setProperty('--rim',5*pose+'%')
- film.style.setProperty('--blend',42*ease((p/one-.45)/.55)+'%')
+ film.style.setProperty('--blend',42*ease((introProgress-.45)/.55)+'%')
  film.style.setProperty('--lift',23*ease((p-two)/(three-two))*(1-ease((p-five)/.11))+'%')
- film.style.setProperty('--focus',50+36*ease((p/one-.52)/.48)-36*ease((p-five)/.14)+'%')
+ film.style.setProperty('--focus',50+36*standingPose-36*ease((p-five)/.14)+'%')
  if(view!==scene){
    if(touchPages&&scene&&scene!=='home'&&head.src!==introPoster)head.src=introPoster
    if(view==='work')folderButton.classList.remove('arriving')
@@ -1996,7 +2014,7 @@ function preloadReel(){
  sheets=Array.from({length:12},(_,i)=>{
    const img=new Image()
    img.fetchPriority='low'
-   img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp'
+   img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp'+(i>=8?'?v=2':'')
    return img
  })
 }
@@ -2062,7 +2080,7 @@ async function rewindHome(){
    const chair=[W-(W+(chairW-W)*.86)*scale,(phone?.07*H:0)+chairH*(1-scale)+(chairH-chairW/ratio)*scale/2,chairW*scale,chairW*scale/ratio]
    const r=universe.getBoundingClientRect()
    const seated=shot===0?ease((u-.49)/.51):shot===1?1-ease(u/.48):0
-   const stand=shot===1?ease((u-.48)/.52):shot===2?1-ease(u/.48):0
+   const stand=shot===1?ease((u-.48)/.52):shot===2?1-ease(u*introLength/shotLength/.48):0
    const h=phone?.64*H:H,s=1-stand/6
    const width=Math.max(W,h*ratio),sw=width*s
    const x=phone?W/2-sw/2-(width-W)*.36*s*stand:W*.74-sw*.74-(width-W)*.24*(1-stand)*s
