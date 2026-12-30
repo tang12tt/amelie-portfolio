@@ -69,12 +69,12 @@ main.jump::before{transition:none}
 main.jump *,main.jump #home,main.jump #bio{transition:none!important}
 /* Some Android browsers only apply the prefixed CSS masks. */
 #intro,#first,#second,#bioStill,#reflection,#reflection img,#reel,
-.folder-art::before,.spread::before,.glint,#universe :is(#third,.motion,.aura,.still,.mirror){
+.folder-art::before,.spread::before,.glint,#universe :is(#third,.motion,.end-poster){
  -webkit-mask-image:var(--feather,none);
  mask-image:var(--feather,none)
 }
 /* Intersect the two fades and paint the bottom layer normally in WebKit. */
-#first,#second,#bioStill,#universe .mirror,#reel{
+#first,#second,#bioStill,#reel{
  -webkit-mask-composite:source-in,source-over;
  mask-composite:intersect
 }
@@ -441,25 +441,14 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
  #detail-download img{width:23px;height:23px}
  #detail-download::before,#detail-download::after{display:none}
 }
-#universe{position:absolute;left:60%;top:53%;width:min(82vw,144vh);aspect-ratio:1376/768;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#universe{position:absolute;left:60.2%;top:53%;width:min(82vw,146.1vh);aspect-ratio:16/9;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
 #film.finale :is(#artist,#second){opacity:0;transition:none}
 main:has(#film.finale)::before,#film.finale #universe{opacity:1}
 #universe :is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transition:none}
-#universe :is(#third,.motion){opacity:var(--start,0);--feather:linear-gradient(transparent 0%,#000 2.5% 70%,#0008 78%,transparent 91%)}
+/* The clip and still share a 1600 × 900 stage with 62px of padding above and below. */
+#universe :is(#third,.motion,.end-poster){top:calc(-100% * 62 / 900);height:calc(100% * 1024 / 900);bottom:auto;opacity:var(--start,0)}
 #universe .match{opacity:var(--hold,0);filter:blur(var(--soften,0px))}
-#universe .still,#universe .mirror{position:absolute;inset:0;opacity:0}
-/* Keep the original light trails and floor together. Feather only the outer background. */
-#universe .aura{
- --feather:radial-gradient(ellipse 50% 42% at 50% 42%,black 52%,#000b 68%,#0003 87%,transparent),
- radial-gradient(ellipse 36% 40% at 49% 66%,black 54%,#0008 73%,transparent),
- radial-gradient(ellipse 40% 18% at 49% 93%,black 41%,#0006 69%,transparent)
-}
-#universe .still{--feather:linear-gradient(black 96%,transparent 100%)}
-#universe .mirror{transform-origin:50% 95.7%;transform:scaleY(-.72);filter:blur(3px);--feather:linear-gradient(transparent 78%,black 95%,transparent 96%),linear-gradient(90deg,transparent 34%,black 37% 61%,transparent 64%)}
-#universe::before{content:"";position:absolute;left:25%;width:48%;height:12%;top:90%;background:radial-gradient(ellipse,#180824dd,transparent 46%),radial-gradient(ellipse,#f59bea88,transparent 71%);opacity:var(--ground,0)}
-#film.settled #universe :is(.still,.mirror){opacity:1;transition:opacity 1.15s cubic-bezier(.35,0,.25,1)}
-#film.settled #universe .mirror{opacity:.37}
-#film.settled #universe :is(#third,.motion){transition:opacity .6s .55s ease-in;opacity:0}
+#universe [hidden],#universe:not(.fallback) .end-poster,#universe.fallback :is(#third,.motion){display:none}
 #end .copy{left:var(--gap);top:auto;bottom:10%;transform:none}
 #end h2{font-size:min(4vw,6.5vh)}
 #end .email{display:flex;width:fit-content;align-items:center;gap:.55em;margin-top:.75em;font-size:.92em;color:var(--paper);text-decoration:none;border-bottom:1px solid #ffbcd985}
@@ -699,13 +688,9 @@ const revealHome=(()=>{
 <img id="artist" data-src="amelie-artist.png" alt="">
 <div id="universe">
 <img class="match" data-src="amelie-artist.png" alt="">
-<img id="third" class="shot" data-video="amelie-universe.webm" data-animation="amelie-universe.webp" alt="">
-<img class="motion" data-animation="amelie-universe.webp" hidden alt="">
-<img class="mirror" data-src="amelie-universe.png" alt="">
-<div class="still">
-<img data-src="amelie-universe.png" alt="Amelie 与环绕她的设计工具">
-<img class="aura" data-src="amelie-tools-icons.png" alt="">
-</div>
+<img id="third" class="shot" data-video="amelie-universe.webm?v=5" data-animation="amelie-universe.webp?v=5" alt="">
+<img class="motion" data-animation="amelie-universe.webp?v=5" hidden alt="">
+<img class="end-poster" alt="Amelie 与环绕她的设计工具">
 </div>
 </div>
 <header>
@@ -873,6 +858,7 @@ new ResizeObserver(([{target,contentRect}])=>{
 const folderClip=touchPages?null:inlineVideo('amelie-folder.webm')
 if(folderClip)folderImage.after(folderClip)
 const useWebP=touchPages||!c.canPlayType('video/webm; codecs="vp8"')||/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium/.test(navigator.userAgent)
+const useEndWebP=useWebP||!c.canPlayType('video/webm; codecs="vp9"')
 const localFiles=location.protocol==='file:'
 const animations=new Map()
 function preloadAnimation(img,priority=img===head?'high':'low'){
@@ -928,10 +914,11 @@ async function prepareIntro(){
  })
 }
 const compactStage=touchPages&&Math.min(innerWidth,innerHeight)<=700
-const compactFiles=new Set(['amelie-artist','amelie-half-body','amelie-tools-icons','amelie-universe','brand-design-card','desktop-web-card','folder-case','mobile-apps-card','purple-stage-background','smart-devices-card','smart-devices-folder-closed','sparkle-like-decor'])
+const compactFiles=new Set(['amelie-artist','amelie-half-body','amelie-universe','brand-design-card','desktop-web-card','folder-case','mobile-apps-card','purple-stage-background','smart-devices-card','smart-devices-folder-closed','sparkle-like-decor'])
 const stageFile=name=>{
  const base=name.replace(/\.png$/,'')
- return compactStage&&compactFiles.has(base)?'mobile-stage/'+base+'.webp':name
+ const file=compactStage&&compactFiles.has(base)?'mobile-stage/'+base+'.webp':name
+ return base==='amelie-universe'?file+'?v=3':file
 }
 const stageBackground=new Image()
 let sectionsRequested=false,pendingChapter=null,chapterRequest=0,chapterFallbackNotice=null
@@ -996,7 +983,7 @@ function waitForChapter(img,onReady,onFail,dest){
    chapterFallbackNotice={element:message,timer:setTimeout(()=>clearChapterNotice(),5000)}
    const files=img===a?['amelie-bio.png','amelie-bio-pose.png','amelie-drawing-floor.png']:
     img===b?['amelie-artist.png','amelie-drawing-floor.png','smart-devices-folder-closed.png']:
-    img===c?['amelie-artist.png','amelie-universe.png','amelie-tools-icons.png','amelie-drawing-floor.png']:
+    img===c?['amelie-universe.png']:
     ['folder-case.png','amelie-half-body.png','sparkle-like-decor.png','mobile-apps-card.png','desktop-web-card.png','smart-devices-card.png','brand-design-card.png']
    Promise.all(files.map(file=>loadStill(stageFile(file)))).then(()=>{
      if(record.error!==message||chapterRequest!==token)return
@@ -1010,7 +997,7 @@ function waitForChapter(img,onReady,onFail,dest){
        wake()
      }else{
        onFail?.()
-       img.src=img===a?'amelie-bio.png':img===b?'amelie-artist.png':'amelie-universe.png'
+       if(img!==c)img.src=img===a?'amelie-bio.png':'amelie-artist.png'
      }
    })
  }
@@ -1044,7 +1031,7 @@ function preloadSections(){
    img.src=img.matches('#artist,#universe img,.folder-art img,.spread img')?stageFile(file):file
  }
  if(touchPages)return
- for(const clip of [a,b,useWebP?motion:c,useWebP?folderImage:folderClip]){
+ for(const clip of [a,b,useEndWebP?motion:c,useWebP?folderImage:folderClip]){
    if(clip.dataset.animation)preloadAnimation(clip)
    else clip.src=clip.dataset.video
  }
@@ -1688,9 +1675,18 @@ function finishWork(){
  if(entrance==='toWork')folderButton.classList.add('arriving')
  finishTransition('toWork','work')
 }
-function finishEnd(){finishTransition('toEnd','end')}
-function playMotion(img,finish){
- startImage(img,()=>{webpStart=performance.now();wake()},finish)
+// Both the video and the one-shot WebP hold their own final frame.
+let endPlayed=false
+function finishEnd(){
+ if(entrance!=='toEnd')return
+ endPlayed=true
+ finishTransition('toEnd','end')
+}
+function endFallback(){
+ if(entrance==='toEnd')jumpTo('end')
+}
+function playMotion(img,finish,onFail=finish){
+ startImage(img,()=>{webpStart=performance.now();wake()},onFail)
 }
 function elapsed(clip){
  if(clip instanceof HTMLVideoElement&&(clip!==c||motion.hidden))return clip.currentTime
@@ -1731,7 +1727,7 @@ function playFallback(){
  if(entrance!=='toEnd'||!motion.hidden)return
  c.hidden=true
  motion.hidden=false
- playMotion(motion,finishEnd)
+ playMotion(motion,finishEnd,endFallback)
 }
 function placeEnd(t,done){
  const s=universe.style
@@ -1744,7 +1740,12 @@ function placeEnd(t,done){
  }else s.transform=''
  s.setProperty('--start',done?1:ease(t/.09))
  s.setProperty('--hold',done?0:1-ease((t-.07)/.09))
- s.setProperty('--ground',done?1:0)
+ const fallback=done&&!endPlayed
+ universe.classList.toggle('fallback',fallback)
+ if(fallback){
+   const poster=universe.querySelector('.end-poster')
+   if(!poster.hasAttribute('src'))poster.src=stageFile('amelie-universe.png')
+ }
 }
 function startEnd(readyToPlay=false){
  if(entrance==='toEnd'||view==='end')return
@@ -1753,6 +1754,7 @@ function startEnd(readyToPlay=false){
    return
  }
  cancelChapterWait()
+ endPlayed=false
  origin=null
  if(view==='work'||view==='preview'){
    const r=artist.getBoundingClientRect()
@@ -1765,7 +1767,7 @@ function startEnd(readyToPlay=false){
  c.hidden=false
  if(opened)closeFolder()
  beginTransition('toEnd')
- if(touchPages)playMotion(c,finishEnd)
+ if(touchPages)playMotion(c,finishEnd,endFallback)
  else if(c.currentTime>0)c.currentTime=0
 }
 if(!touchPages){
@@ -1776,6 +1778,7 @@ if(!touchPages){
 }
 let jumpTimer
 function jumpTo(dest){
+ endPlayed=false
  cancelChapterWait()
  stage.classList.add('jump')
  if(opened)closeFolder()
@@ -1940,7 +1943,7 @@ function render(){
      if(v===a&&entrance==='playing')a.play().catch(finishBio)
      if(v===b&&entrance==='toWork')b.play().catch(finishWork)
      if(v===c&&entrance==='toEnd'){
-       if(c.error||useWebP)playFallback()
+       if(c.error||useEndWebP)playFallback()
        else c.play().catch(playFallback)
      }
    }
@@ -1952,7 +1955,6 @@ function render(){
    else if(v===b&&!(b.ended&&p>=three))seek(b,clamp((p-two)/(three-two))*(b.duration||5))
  }
  film.classList.toggle('finale',v===c)
- film.classList.toggle('settled',scene==='end')
  if(v===c)placeEnd(elapsed(c),scene==='end')
  const workPose=ease((p-two)/(three-two))*(1-ease((p-five)/.11))
  // The close-up was trimmed. Keep the framing and mask timed to the unchanged ending.
@@ -2014,7 +2016,7 @@ function preloadReel(){
  sheets=Array.from({length:12},(_,i)=>{
    const img=new Image()
    img.fetchPriority='low'
-   img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp'+(i>=8?'?v=2':'')
+   img.src=i>=4&&i<8?'amelie-artist-rewind-'+(i-4)+'.webp':'amelie-rewind-'+i+'.webp?v='+(i<4?5:2)
    return img
  })
 }
@@ -2088,7 +2090,10 @@ async function rewindHome(){
    const box=shot===0?[r.left,r.top,r.width,r.height]:[x+20*stand,y,sw,sw/ratio]
    const [left,top,w,height]=box.map((v,i)=>v+(chair[i]-v)*seated)
    const rim=shot===2?stand*5:0
-   Object.assign(reel.style,{left:left+'px',top:top+'px',width:w+'px',height:height+'px',opacity:reveal*(1-home)})
+   // The first four sheets include the same overscan as the forward clip.
+   const yPad=shot===0?height*62/900:0
+   const reelH=height+2*yPad
+   Object.assign(reel.style,{left:left+'px',top:(top-yPad)+'px',width:w+'px',height:reelH+'px',opacity:reveal*(1-home)})
    reel.style.setProperty('--feather',shot===2?'linear-gradient(90deg,transparent,black '+(42*stand)+'%,black '+(100-stand*5)+'%,transparent),linear-gradient(transparent,black '+rim+'%,black '+(100-rim)+'%,transparent)':'none')
    rewindFrame=requestAnimationFrame(draw)
  }
