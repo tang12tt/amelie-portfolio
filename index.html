@@ -363,6 +363,7 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
  margin:0;color:#fff5e8;text-align:center;font:600 12px/1.4 Arial,"PingFang SC","Microsoft YaHei",sans-serif;
  letter-spacing:.015em;text-shadow:0 1px 2px #1a0925,0 2px 8px #180824e8,0 0 14px #180824b8
 }
+html:not(.touch-pages) .chapter-message{padding:5px 12px;border-radius:16px;background:#1b102ae6}
 .chapter-wait[data-dest="preview"]{left:50%;top:51%}
 .chapter-wait[data-dest="preview"] .chapter-message{max-width:170px;text-align:center}
 .chapter-wait[data-dest="bio"]{left:50%;top:51%}
@@ -928,52 +929,58 @@ function clearChapterNotice(){
  chapterFallbackNotice.element.remove()
  chapterFallbackNotice=null
 }
+// Share the indicator without making desktop videos wait for a full download.
+let chapterIndicator=null
+function setChapterIndicator(dest=null){
+ if(dest===(chapterIndicator?.dest??null))return
+ if(chapterIndicator){
+   clearTimeout(chapterIndicator.timer)
+   clearTimeout(chapterIndicator.messageTimer)
+   clearTimeout(chapterIndicator.slowTimer)
+   chapterIndicator.element?.remove()
+   chapterIndicator=null
+ }
+ if(!dest)return
+ const indicator={dest}
+ chapterIndicator=indicator
+ indicator.timer=setTimeout(()=>{
+   const element=$('#image-wait').content.firstElementChild.cloneNode(true)
+   indicator.element=element
+   element.classList.add('chapter-wait')
+   element.removeAttribute('aria-hidden')
+   element.setAttribute('role','status')
+   element.setAttribute('aria-live','polite')
+   element.dataset.dest=dest
+   const label=document.createElement('span')
+   label.className='chapter-message'
+   label.textContent=({bio:'正在准备个人履历…',work:'正在准备作品文件夹…',end:'正在准备灵感宇宙…',preview:'正在打开作品文件夹…'})[dest]||'正在准备画面…'
+   element.append(label)
+   indicator.messageTimer=setTimeout(()=>{label.textContent='动画还在加载，请稍候'},4500)
+   indicator.slowTimer=setTimeout(()=>{label.textContent='网络较慢，准备好后会自动继续'},10000)
+   stage.append(element)
+ },300)
+}
 function clearChapterWait(){
  clearChapterNotice()
+ setChapterIndicator()
  if(!pendingChapter)return
- clearTimeout(pendingChapter.timer)
  clearTimeout(pendingChapter.failTimer)
- clearTimeout(pendingChapter.messageTimer)
- clearTimeout(pendingChapter.slowTimer)
- pendingChapter.element?.remove()
  pendingChapter.error?.remove()
- pendingChapter.done()
+ pendingChapter.cleanup?.()
  pendingChapter=null
 }
 function waitForChapter(img,onReady,onFail,dest){
  if(pendingChapter?.img===img)return
  clearChapterWait()
- if(!touchPages){onReady();return}
- const token=++chapterRequest,record={img,dest,done:null,element:null,error:null}
- record.finished=new Promise(resolve=>record.done=resolve)
+ const token=++chapterRequest,record={img,dest,error:null}
  pendingChapter=record
- record.timer=setTimeout(()=>{
-   if(pendingChapter!==record)return
-   record.element=$('#image-wait').content.firstElementChild.cloneNode(true)
-   record.element.classList.add('chapter-wait')
-   record.element.removeAttribute('aria-hidden')
-   record.element.setAttribute('role','status')
-   record.element.setAttribute('aria-live','polite')
-   record.element.dataset.dest=dest||'bio'
-   const label=document.createElement('span')
-   label.className='chapter-message'
-   label.textContent=({bio:'正在准备个人履历…',work:'正在准备作品文件夹…',end:'正在准备灵感宇宙…',preview:'正在打开作品文件夹…'})[dest]||'正在准备画面…'
-   record.element.append(label)
-   record.messageTimer=setTimeout(()=>{if(record.element?.isConnected)label.textContent='动画还在加载，请稍候'},4500)
-   record.slowTimer=setTimeout(()=>{if(record.element?.isConnected)label.textContent='网络较慢，准备好后会自动继续'},10000)
-   stage.append(record.element)
- },300)
+ setChapterIndicator(dest)
  record.failTimer=setTimeout(()=>finish(false),45000)
  function finish(ok,blob){
    if(pendingChapter!==record||chapterRequest!==token)return
-   clearTimeout(record.timer)
-   clearTimeout(record.failTimer)
-   clearTimeout(record.messageTimer)
-   clearTimeout(record.slowTimer)
-   record.element?.remove()
-   pendingChapter=null
-   record.done()
+   clearChapterWait()
    if(ok){onReady(blob);return}
+   if(!touchPages){onFail();return}
    const message=document.createElement('p')
    message.className='chapter-error'
    message.setAttribute('role','status')
@@ -1001,18 +1008,40 @@ function waitForChapter(img,onReady,onFail,dest){
      }
    })
  }
- // Local WebPs load through an image URL, without a fetch response or Blob.
- if(localFiles){
-   loadStill(img.dataset.animation).then(ok=>finish(ok))
+ if(!touchPages){
+   // Keep the current chapter intact until the incoming clip can play from frame one.
+   preloadSections()
+   const root=document.documentElement
+   root.style.overflow='hidden'
+   if(!entrance)scrollTo(0,Math.round(range*p))
+   const events=['canplay','seeked','error']
+   function detach(){for(const type of events)img.removeEventListener(type,check)}
+   record.cleanup=()=>{
+     detach()
+     if(!entrance&&!mobileProjectsOpen)root.style.overflow=''
+   }
+   function check(){
+     if(img.error||img===c&&useEndWebP){
+       detach()
+       if(img===c)prepareWebP(motion)
+       else finish(false)
+     }else if(!img.seeking&&img.readyState>=3)finish(true)
+   }
+   for(const type of events)img.addEventListener(type,check)
+   if(img.currentTime>0||img.ended)img.currentTime=0
+   check()
    return
  }
- preloadAnimation(img,'high').then(async blob=>{
+ prepareWebP(img)
+ async function prepareWebP(image){
+   if(localFiles){finish(await loadStill(image.dataset.animation));return}
+   const blob=await preloadAnimation(image,'high')
    if(pendingChapter!==record)return
    if(blob&&window.createImageBitmap){
      try{const bitmap=await createImageBitmap(blob);bitmap.close()}catch{finish(false);return}
    }
    finish(!!blob,blob)
- })
+ }
 }
 function cancelChapterWait(){chapterRequest++;clearChapterWait()}
 function preloadSections(){
@@ -1664,6 +1693,7 @@ function beginTransition(name){
 }
 function finishTransition(name,dest){
  if(entrance!==name)return
+ if(!touchPages)setChapterIndicator()
  entrance=''
  document.documentElement.style.overflow=''
  p=stops[dest]
@@ -1694,7 +1724,7 @@ function elapsed(clip){
 }
 function startBio(readyToPlay=false){
  if(starting||entrance)return
- if(touchPages&&!readyToPlay){
+ if(!readyToPlay){
    waitForChapter(a,()=>startBio(true),()=>jumpTo('bio'),'bio')
    return
  }
@@ -1714,14 +1744,13 @@ function startBio(readyToPlay=false){
 }
 function startWork(readyToPlay=false){
  if(entrance==='toWork')return
- if(touchPages&&!readyToPlay){
+ if(!readyToPlay){
    waitForChapter(b,()=>startWork(true),()=>jumpTo('work'),'work')
    return
  }
  cancelChapterWait()
  beginTransition('toWork')
  if(touchPages)playMotion(b,finishWork)
- else b.currentTime=0
 }
 function playFallback(){
  if(entrance!=='toEnd'||!motion.hidden)return
@@ -1749,7 +1778,7 @@ function placeEnd(t,done){
 }
 function startEnd(readyToPlay=false){
  if(entrance==='toEnd'||view==='end')return
- if(touchPages&&!readyToPlay){
+ if(!readyToPlay){
    waitForChapter(c,()=>startEnd(true),()=>jumpTo('end'),'end')
    return
  }
@@ -1806,7 +1835,7 @@ function jumpTo(dest){
  clearTimeout(jumpTimer)
  jumpTimer=setTimeout(()=>{
    stage.classList.remove('jump')
-   if(!entrance&&!mobileProjectsOpen)document.documentElement.style.overflow=''
+   if(!entrance&&!pendingChapter&&!mobileProjectsOpen)document.documentElement.style.overflow=''
  },250)
 }
 // The opening and closing poses match. Follow the shorter arc in either direction.
@@ -1848,7 +1877,7 @@ function measure(){
    range=Math.max(1,document.documentElement.scrollHeight-document.documentElement.clientHeight)
    if(!entrance&&view==='end')scrollTo(0,range)
    else if(previous>1&&previous!==range)scrollTo(0,range*clamp(p))
-   if(!entrance)p=clamp(scrollY/range)
+   if(!entrance&&!pendingChapter)p=clamp(scrollY/range)
  }
  wake()
 }
@@ -1900,7 +1929,7 @@ function render(){
  if(touchPages&&entrance&&!webpStart)return
  const {one,two,three,five}=stops
  const target=touchPages?p:clamp(scrollY/range)
- if(!touchPages&&!entrance){
+ if(!touchPages&&!entrance&&!pendingChapter){
    if(active===head&&target>0)startBio()
    else if(target<p-.0001){
      if(view==='end'&&target>0){jumpTo('work');return}
@@ -1909,13 +1938,23 @@ function render(){
    }else if(view==='bio'&&target>p+.0001&&target>stops.bio+.0001)startWork()
    else if((view==='work'||view==='preview')&&target>stops.work+.0002&&target>p+.0001)startEnd()
  }
+ if(!touchPages&&pendingChapter&&!entrance){
+   if(active===head&&look!==null)followHead()
+   return
+ }
  if(entrance==='align'){
    // Allow the front pose to paint without waiting forever for a stalled intro.
    const wait=performance.now()-frontSince
    if(wait>=120&&(head.error||!head.seeking||wait>=500))entrance='playing'
  }
  if(entrance){
-   const t=entrance==='toEnd'?elapsed(c):entrance==='toWork'?elapsed(b):elapsed(a)
+   const clip=entrance==='toEnd'?c:entrance==='toWork'?b:a
+   const t=elapsed(clip)
+   if(!touchPages&&!pendingChapter){
+     // Also cover buffering mid-shot and the final chapter's WebP fallback.
+     const buffering=clip===c&&!motion.hidden?!webpStart:clip.readyState<3
+     setChapterIndicator(buffering?(clip===a?'bio':clip===b?'work':'end'):null)
+   }
    if((touchPages||!motion.hidden)&&t>=(entrance==='playing'?introLength:shotLength)){
      if(entrance==='toEnd')finishEnd()
      else if(entrance==='toWork')finishWork()
@@ -2274,7 +2313,7 @@ if(!touchPages){
  addEventListener('pageshow',ensureIntroPlayback)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
  addEventListener('scroll',()=>{
-   if(active===head&&scrollY>0&&!entrance)startBio()
+   if(active===head&&scrollY>0&&!entrance&&!pendingChapter)startBio()
    wake()
  },{passive:true})
  if(reduce.matches)head.pause()
