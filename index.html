@@ -246,7 +246,8 @@ aside p{font-size:.88em}
 .spread .face{left:35.9%;top:37.4%;width:24.4%;pointer-events:none}
 .spread::after{content:"";position:absolute;inset:0;z-index:4;clip-path:polygon(36% 61%,39% 47%,43% 40%,48% 37%,53% 40%,57% 48%,60% 60%,57% 68%,39% 68%)}
 #caption{margin-top:0;opacity:0;transition:opacity .4s}
-.ready+#caption{opacity:1}
+.on .ready+#caption{opacity:1}
+#preview:not(.on) #caption{transition-duration:.1s}
 #back{position:absolute;z-index:1;left:var(--gap);top:15%;font-size:.85em}
 .project-view{position:absolute;inset:0;z-index:10;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overscroll-behavior-x:none;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(4vh) scale(.985);transition:opacity .55s ease,visibility 0s .55s,transform .8s cubic-bezier(.22,.68,.24,1);background:#180c22}
 #preview.projects-open,#preview.detail-open{z-index:20}
@@ -1605,7 +1606,7 @@ function closeMobileProjects(fromHistory=false){
  document.documentElement.style.overflow=''
  if(opened&&spread.classList.contains('ready'))cards.inert=false
 }
-let opened=false,folderTimer,revealFrame
+let opened=false,folderBackPending=false,folderTimer,revealFrame
 function showCards(){
  if(!opened)return
  clearTimeout(folderTimer)
@@ -1633,9 +1634,11 @@ function showCards(){
 function fallbackFolder(){
  if(!opened)return
  if(folderClip)folderClip.hidden=true
- folderImage.hidden=false
  // The WebP plays once and holds the open folder behind the sweep, like the video.
- startImage(folderImage,()=>{folderTimer=setTimeout(showCards,3970)},showCards)
+ startImage(folderImage,()=>{
+   folderImage.hidden=false
+   folderTimer=setTimeout(showCards,3970)
+ },showCards)
 }
 if(folderClip)folderClip.onended=showCards
 function openFolder(readyToPlay=false){
@@ -1646,6 +1649,7 @@ function openFolder(readyToPlay=false){
  }
  cancelChapterWait()
  opened=true
+ spread.classList.remove('ready')
  pushPortfolioLevel('folder')
  folderImage.hidden=true
  if(reduce.matches)showCards()
@@ -1658,19 +1662,30 @@ function openFolder(readyToPlay=false){
  wake()
 }
 function closeFolder(fromHistory=false){
- if(!fromHistory&&history.state?.[portfolioHistoryKey]){history.back();return}
+ // Navigation and the animation frame can both request closure before popstate.
+ if(!fromHistory&&history.state?.[portfolioHistoryKey]){
+   if(!folderBackPending){folderBackPending=true;history.back()}
+   return
+ }
  cancelChapterWait()
  closeMobileProjects(true)
  opened=false
  clearTimeout(folderTimer)
  cancelAnimationFrame(revealFrame)
  cards.inert=true
- folderClip?.pause()
+ if(folderClip){folderClip.pause();folderClip.hidden=true}
+ // Firefox paints a border around a visible image with no src.
+ folderImage.hidden=true
  stopImage(folderImage)
- spread.classList.remove('ready','revealing')
+ // Let the cards fade with their section, including when leaving mid-reveal.
+ spread.classList.replace('revealing','ready')
  wake()
 }
+preview.addEventListener('transitionend',event=>{
+ if(event.target===preview&&event.propertyName==='opacity'&&!opened)spread.classList.remove('ready')
+})
 addEventListener('popstate',()=>{
+ folderBackPending=false
  if(detailView.open){closeMobileDetail(true);return}
  if(mobileProjectsOpen){closeMobileProjects(true);return}
  if(opened)closeFolder(true)
