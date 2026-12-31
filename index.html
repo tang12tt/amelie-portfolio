@@ -343,33 +343,34 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
 .detail-stage img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center}
 .detail-canvas[aria-busy=true] img{visibility:hidden}
 .image-wait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;border-radius:inherit;overflow:hidden}
-.image-wait:not(.chapter-wait)::before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);border-radius:50%;background:#f0e4f6e6;box-shadow:inset 0 0 0 1px #fff8,0 4px 18px #200c3866}
+.image-wait:not(.chapter-wait)::before,.image-wait.chapter-wait>svg,.chapter-message,.chapter-error{
+ background:#f0e4f6e6;box-shadow:inset 0 0 0 1px #fff8,0 4px 18px #200c3866
+}
+.image-wait:not(.chapter-wait)::before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);border-radius:50%}
 .image-wait>svg{position:absolute;width:100%;height:100%}
 .image-wait:not(.chapter-wait)>svg{z-index:2}
 .image-wait .orbit{transform-origin:20px 20px;animation:orbit 1.2s linear infinite}
 @keyframes orbit{to{transform:rotate(-360deg)}}
 .image-wait .spinner{width:40px;height:40px}
 .image-wait.chapter-wait{
- inset:auto;width:min(170px,72vw);height:auto;margin:0;overflow:visible;
+ inset:auto;width:max-content;max-width:92vw;height:auto;margin:0;overflow:visible;
  display:flex;flex-direction:column;align-items:center;gap:8px;
  transform:translate(-50%,-50%);border-radius:0;background:none;box-shadow:none;z-index:2
 }
 .image-wait.chapter-wait>svg{
  position:relative;inset:auto;width:56px;height:56px;flex:none;
- padding:8px;border-radius:50%;background:#f0e4f6e6;
- box-shadow:inset 0 0 0 1px #fff8,0 4px 18px #200c3866
+ padding:8px;border-radius:50%
 }
-.chapter-message{
- margin:0;color:#fff5e8;text-align:center;font:600 12px/1.4 Arial,"PingFang SC","Microsoft YaHei",sans-serif;
- letter-spacing:.015em;text-shadow:0 1px 2px #1a0925,0 2px 8px #180824e8,0 0 14px #180824b8
+.chapter-message,.chapter-error{
+ margin:0;color:#49175d;text-align:center;max-width:92vw;
+ padding:5px 12px;border-radius:16px;font:600 12px/1.4 Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+ letter-spacing:.015em
 }
-html:not(.touch-pages) .chapter-message{padding:5px 12px;border-radius:16px;background:#1b102ae6}
 .chapter-wait[data-dest="preview"]{left:50%;top:51%}
-.chapter-wait[data-dest="preview"] .chapter-message{max-width:170px;text-align:center}
 .chapter-wait[data-dest="bio"]{left:50%;top:51%}
 .chapter-wait[data-dest="work"]{left:50%;top:51%}
 .chapter-wait[data-dest="end"]{left:50%;top:51%}
-.chapter-error{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:24px;padding:.55em 1.3em;white-space:nowrap;color:#49175d;background:#f0e4f6}
+.chapter-error{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content}
 .project-card .image-wait{background:transparent;box-shadow:none}
 .project-card figure[aria-busy=true] img{visibility:hidden}
 .detail-error{position:absolute;top:50%;width:100%;font-size:15px;text-align:center}
@@ -922,13 +923,7 @@ const stageFile=name=>{
  return base==='amelie-universe'?file+'?v=3':file
 }
 const stageBackground=new Image()
-let sectionsRequested=false,pendingChapter=null,chapterRequest=0,chapterFallbackNotice=null
-function clearChapterNotice(){
- if(!chapterFallbackNotice)return
- clearTimeout(chapterFallbackNotice.timer)
- chapterFallbackNotice.element.remove()
- chapterFallbackNotice=null
-}
+let sectionsRequested=false,pendingChapter=null,chapterRequest=0
 // Share the indicator without making desktop videos wait for a full download.
 let chapterIndicator=null
 function setChapterIndicator(dest=null){
@@ -961,10 +956,10 @@ function setChapterIndicator(dest=null){
  },300)
 }
 function clearChapterWait(){
- clearChapterNotice()
  setChapterIndicator()
  if(!pendingChapter)return
  clearTimeout(pendingChapter.failTimer)
+ clearTimeout(pendingChapter.noticeTimer)
  pendingChapter.error?.remove()
  pendingChapter.cleanup?.()
  pendingChapter=null
@@ -977,24 +972,27 @@ function waitForChapter(img,onReady,onFail,dest){
  setChapterIndicator(dest)
  record.failTimer=setTimeout(()=>finish(false),45000)
  function finish(ok,blob){
-   if(pendingChapter!==record||chapterRequest!==token)return
-   clearChapterWait()
-   if(ok){onReady(blob);return}
-   if(!touchPages){onFail();return}
+   if(pendingChapter!==record||chapterRequest!==token||record.error)return
+   if(ok){clearChapterWait();onReady(blob);return}
+   // Keep the source chapter in place while the notice and stills are prepared.
+   clearTimeout(record.failTimer)
+   setChapterIndicator()
    const message=document.createElement('p')
    message.className='chapter-error'
    message.setAttribute('role','status')
    message.textContent='动画加载失败，正在打开静态画面'
    stage.append(message)
    record.error=message
-   chapterFallbackNotice={element:message,timer:setTimeout(()=>clearChapterNotice(),5000)}
-   const files=img===a?['amelie-bio.png','amelie-bio-pose.png','amelie-drawing-floor.png']:
+   const readable=new Promise(resolve=>{record.noticeTimer=setTimeout(resolve,2000)})
+   // Desktop already has the bio and work stills in the page.
+   const files=!touchPages&&img!==c?[]:
+    img===a?['amelie-bio.png','amelie-bio-pose.png','amelie-drawing-floor.png']:
     img===b?['amelie-artist.png','amelie-drawing-floor.png','smart-devices-folder-closed.png']:
     img===c?['amelie-universe.png']:
     ['folder-case.png','amelie-half-body.png','sparkle-like-decor.png','mobile-apps-card.png','desktop-web-card.png','smart-devices-card.png','brand-design-card.png']
-   Promise.all(files.map(file=>loadStill(stageFile(file)))).then(()=>{
-     if(record.error!==message||chapterRequest!==token)return
-     clearChapterNotice()
+   Promise.all([readable,...files.map(file=>loadStill(stageFile(file)))]).then(()=>{
+     if(pendingChapter!==record||chapterRequest!==token)return
+     clearChapterWait()
      if(img===folderImage){
        jumpTo('work')
        opened=true
@@ -1004,7 +1002,7 @@ function waitForChapter(img,onReady,onFail,dest){
        wake()
      }else{
        onFail?.()
-       if(img!==c)img.src=img===a?'amelie-bio.png':'amelie-artist.png'
+       if(touchPages&&img!==c)img.src=img===a?'amelie-bio.png':'amelie-artist.png'
      }
    })
  }
@@ -1805,7 +1803,7 @@ if(!touchPages){
    clip.addEventListener('error',clip===c?playFallback:finish)
  }
 }
-let jumpTimer
+let jumpTimer,applyingJump=false
 function jumpTo(dest){
  endPlayed=false
  cancelChapterWait()
@@ -1819,6 +1817,8 @@ function jumpTo(dest){
  motion.hidden=true
  document.documentElement.style.overflow=touchPages?'':'hidden'
  p=stops[dest]
+ // Ignore the programmatic scroll until render has selected the destination.
+ applyingJump=!touchPages
  if(!touchPages)scrollTo({top:Math.round(range*p),behavior:'instant'})
  look=null
  lastStep=0
@@ -1877,7 +1877,7 @@ function measure(){
    range=Math.max(1,document.documentElement.scrollHeight-document.documentElement.clientHeight)
    if(!entrance&&view==='end')scrollTo(0,range)
    else if(previous>1&&previous!==range)scrollTo(0,range*clamp(p))
-   if(!entrance&&!pendingChapter)p=clamp(scrollY/range)
+   if(!entrance&&!pendingChapter&&!applyingJump)p=clamp(scrollY/range)
  }
  wake()
 }
@@ -1929,7 +1929,7 @@ function render(){
  if(touchPages&&entrance&&!webpStart)return
  const {one,two,three,five}=stops
  const target=touchPages?p:clamp(scrollY/range)
- if(!touchPages&&!entrance&&!pendingChapter){
+ if(!touchPages&&!entrance&&!pendingChapter&&!applyingJump){
    if(active===head&&target>0)startBio()
    else if(target<p-.0001){
      if(view==='end'&&target>0){jumpTo('work');return}
@@ -1965,11 +1965,12 @@ function render(){
      entrance==='toWork'?two+(three-two)*clamp(t/(b.duration||shotLength)):
      entrance==='playing'?one*clamp(t/(a.duration||introLength)):0
    wake()
- }else if(!touchPages){
+ }else if(!touchPages&&!applyingJump){
    p+=(target-p)*(reduce.matches?1:.24)
    if(Math.abs(target-p)<.0001)p=target
    else wake()
  }
+ applyingJump=false
  const v=entrance==='playing'?a:p===0?head:p<two?a:p<five?b:c
  const inWork=p>=three-.014&&p<five
  if(opened&&!inWork)closeFolder()
@@ -2313,7 +2314,7 @@ if(!touchPages){
  addEventListener('pageshow',ensureIntroPlayback)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureIntroPlayback()})
  addEventListener('scroll',()=>{
-   if(active===head&&scrollY>0&&!entrance&&!pendingChapter)startBio()
+   if(active===head&&scrollY>0&&!entrance&&!pendingChapter&&!applyingJump)startBio()
    wake()
  },{passive:true})
  if(reduce.matches)head.pause()
