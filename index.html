@@ -40,10 +40,10 @@ html.starting{overflow:hidden;background:#3e024c}
 body{margin:0;background:#180c22;color:var(--paper);font:clamp(14px,1.08vw,21px)/1.85 Arial,"PingFang SC","Microsoft YaHei",sans-serif;height:1512.5vh;overflow-x:hidden}
 button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--pink);outline-offset:5px}
-main,#film,section,video,.shot,.plate{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+main,#film,section,video,.shot{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
 main{background:#1d0d29 center/cover;isolation:isolate}
 main.preloading{background-image:var(--stage-bg,url("purple-stage-background.png"))}
-video,.shot,.plate{object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
+video,.shot{object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
 html.touch-pages,html.touch-pages body{height:100%;overflow:hidden;overscroll-behavior:none}
 .touch-pages main:not(.rewinding) #film:not(.handoff) #intro:not(.on){visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .on{opacity:1}
@@ -97,7 +97,6 @@ main::before{background:linear-gradient(#180b2540,transparent 30%),url("intro-ba
 #film :is(#first,#second,#bioStill){--feather:linear-gradient(90deg,transparent,black var(--blend,0%),black calc(100% - var(--rim,0%)),transparent),linear-gradient(transparent,black var(--rim,0%),black calc(100% - var(--rim,0%)),transparent)}
 }
 #film:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#13061e45,transparent 35% 67%,#13061e33),linear-gradient(transparent 70%,#10051b50)}
-.plate{background:url("amelie-drawing-floor.png") center/cover;filter:blur(14px) brightness(.62);transform:scale(1.09)}
 .open #film.seated #artist{transform:scale(.28);filter:blur(5px)}
 section{opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;pointer-events:none}
 section.on{visibility:visible;pointer-events:auto}
@@ -986,8 +985,8 @@ function waitForChapter(img,onReady,onFail,dest){
    const readable=new Promise(resolve=>{record.noticeTimer=setTimeout(resolve,2000)})
    // Desktop already has the bio and work stills in the page.
    const files=!touchPages&&img!==c?[]:
-    img===a?['amelie-bio.png','amelie-bio-pose.png','amelie-drawing-floor.png']:
-    img===b?['amelie-artist.png','amelie-drawing-floor.png','smart-devices-folder-closed.png']:
+    img===a?['amelie-bio.png','amelie-bio-pose.png']:
+    img===b?['amelie-artist.png','smart-devices-folder-closed.png']:
     img===c?['amelie-universe.png']:
     ['folder-case.png','amelie-half-body.png','sparkle-like-decor.png','mobile-apps-card.png','desktop-web-card.png','smart-devices-card.png','brand-design-card.png']
    Promise.all([readable,...files.map(file=>loadStill(stageFile(file)))]).then(()=>{
