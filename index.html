@@ -69,7 +69,7 @@ main.jump::before{transition:none}
 main.jump *,main.jump #home,main.jump #bio{transition:none!important}
 /* Some Android browsers only apply the prefixed CSS masks. */
 #intro,#first,#second,#bioStill,#reflection,#reflection img,#reel,
-.folder-art::before,.spread::before,.glint,#universe :is(#third,.motion,.end-poster){
+.spread::before,.glint,#universe :is(#third,.motion,.end-poster){
  -webkit-mask-image:var(--feather,none);
  mask-image:var(--feather,none)
 }
@@ -162,18 +162,20 @@ aside p{font-size:.88em}
 .folder{position:absolute;left:36%;top:61%;width:min(42.5vw,65vh);transform:translate(-50%,-50%);transition:transform .35s}
 .folder:is(:hover,:focus-visible){transform:translate(-50%,-53%) scale(1.045)}
 .folder-art{position:relative;display:block;margin:-20% 0 -16%;pointer-events:none}
-.folder img{display:block;width:100%;filter:drop-shadow(0 12px 12px #17062259)}
+/* The shadowed artwork has 108px of padding on each side of the 864px original. */
+.folder img{position:relative;display:block;width:125%;margin-left:-12.5%}
 .folder-art::before,.spread::before{
  content:"";position:absolute;pointer-events:none;background:center/100% 100% no-repeat;
- filter:blur(clamp(1px,.18vw,4px));transform-origin:center bottom
+ transform-origin:center bottom
 }
+.spread::before{filter:blur(clamp(1px,.18vw,4px))}
 /* Follow the slightly sloping bottom edge of the closed folder. */
 .folder-art::before{
  inset:0;
  transform-origin:50% 80.65%;transform:skewY(2deg) scaleY(-.58);
- --feather:linear-gradient(transparent 63%,#0006 73%,black 82%);opacity:.35
+ opacity:.35
 }
-.preloading .folder-art::before{background-image:var(--folder-cover,url("smart-devices-folder-closed.png"))}
+.preloading .folder-art::before{background-image:var(--folder-reflection,url("folder-reflection.webp"))}
 .folder small,#caption{position:relative}
 .folder small{display:block;margin-top:1.5vh}
 /* Bounce the artwork around its contact point, keeping the button and floor still. */
@@ -353,7 +355,7 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
 @keyframes orbit{to{transform:rotate(-360deg)}}
 .image-wait .spinner{width:40px;height:40px}
 .image-wait.chapter-wait{
- inset:auto;width:max-content;max-width:92vw;height:auto;margin:0;overflow:visible;
+ inset:51% auto auto 50%;width:max-content;max-width:92vw;height:auto;margin:0;overflow:visible;
  display:flex;flex-direction:column;align-items:center;gap:8px;
  transform:translate(-50%,-50%);border-radius:0;background:none;box-shadow:none;z-index:2
 }
@@ -366,10 +368,6 @@ html:has(#preview.detail-open){scrollbar-gutter:auto}
  padding:5px 12px;border-radius:16px;font:600 12px/1.4 Arial,"PingFang SC","Microsoft YaHei",sans-serif;
  letter-spacing:.015em
 }
-.chapter-wait[data-dest="preview"]{left:50%;top:51%}
-.chapter-wait[data-dest="bio"]{left:50%;top:51%}
-.chapter-wait[data-dest="work"]{left:50%;top:51%}
-.chapter-wait[data-dest="end"]{left:50%;top:51%}
 .chapter-error{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content}
 .project-card .image-wait{background:transparent;box-shadow:none}
 .project-card figure[aria-busy=true] img{visibility:hidden}
@@ -509,6 +507,23 @@ h1 br:first-of-type{display:none}
 #end h2{font-size:min(10.3vw,5.5vh)}
 #artist{top:7%;height:41%}
 #film.seated #artist{transform:scale(1)}
+/* Carry the last frame's feather onto the portrait, then move it beyond the edges. */
+@media(prefers-reduced-motion:no-preference){
+#film.seated:has(~ #work.on .folder.arriving) #artist{
+ --feather:linear-gradient(transparent,#000 10% 74%,transparent),linear-gradient(90deg,transparent,#000 42%);
+ -webkit-mask-image:var(--feather);
+ mask-image:var(--feather);
+ -webkit-mask-composite:source-in,source-over;
+ mask-composite:intersect;
+ -webkit-mask-position:50% 30%,100% 50%;
+ mask-position:50% 30%,100% 50%;
+ animation:reveal-seated .32s ease-in-out both
+}
+@keyframes reveal-seated{
+ from{-webkit-mask-size:100% 100%,100% 100%;mask-size:100% 100%,100% 100%}
+ to{-webkit-mask-size:100% 165%,180% 100%;mask-size:100% 165%,180% 100%}
+}
+}
 .open #film.seated #artist{transform:translateY(30vh) scale(.46)}
 #bio .copy p{padding:.45em 0}
 .bio-resume{left:6vw;top:8%;width:88vw;height:53%;justify-content:flex-start;overflow:auto;pointer-events:auto;padding:.2em .4em .4em 0;scrollbar-width:none;background:linear-gradient(90deg,#180c2270,transparent 92%)}
@@ -745,7 +760,7 @@ const revealHome=(()=>{
   </div></section>
 <section id="work"><div class="copy"><div class="label"><b>02</b> The portfolio / 作品文件夹</div><h2>My portfolio.</h2><p>把屏幕内外的奇思妙想，装进我的文件夹。</p></div>
 <button class="folder" data-go="preview" aria-label="打开 Amelie 作品文件夹" hidden>
-<span class="folder-art"><img alt="" data-src="smart-devices-folder-closed.png"></span>
+<span class="folder-art"><img alt="" data-src="folder-shadowed.png"></span>
 <small>↗　点击打开 · 查看作品</small></button></section>
 <section id="preview"><button id="back" data-go="work">← 返回文件夹</button><h2>A folder full of ideas.</h2>
 <div class="spread"><div class="folder-film"><img data-animation="amelie-folder.webp?v=2" hidden alt=""></div>
@@ -916,7 +931,7 @@ async function prepareIntro(){
  })
 }
 const compactStage=touchPages&&Math.min(innerWidth,innerHeight)<=700
-const compactFiles=new Set(['amelie-artist','amelie-half-body','amelie-universe','brand-design-card','desktop-web-card','folder-case','mobile-apps-card','purple-stage-background','smart-devices-card','smart-devices-folder-closed','sparkle-like-decor'])
+const compactFiles=new Set(['amelie-artist','amelie-half-body','amelie-universe','brand-design-card','desktop-web-card','folder-case','folder-shadowed','mobile-apps-card','purple-stage-background','smart-devices-card','sparkle-like-decor'])
 const stageFile=name=>{
  const base=name.replace(/\.png$/,'')
  const file=compactStage&&compactFiles.has(base)?'mobile-stage/'+base+'.webp':name
@@ -948,7 +963,7 @@ function setChapterIndicator(dest=null){
    element.dataset.dest=dest
    const label=document.createElement('span')
    label.className='chapter-message'
-   label.textContent=({bio:'正在准备个人履历…',work:'正在准备作品文件夹…',end:'正在准备灵感宇宙…',preview:'正在打开作品文件夹…'})[dest]||'正在准备画面…'
+   label.textContent=({bio:'正在准备个人履历…',work:'正在准备作品文件夹…',end:'正在准备灵感宇宙…',preview:'正在打开作品文件夹…',rewind:'回忆正在加载…'})[dest]||'正在准备画面…'
    element.append(label)
    indicator.messageTimer=setTimeout(()=>{label.textContent='动画还在加载，请稍候'},4500)
    indicator.slowTimer=setTimeout(()=>{label.textContent='网络较慢，准备好后会自动继续'},10000)
@@ -987,7 +1002,7 @@ function waitForChapter(img,onReady,onFail,dest){
    // Desktop already has the bio and work stills in the page.
    const files=!touchPages&&img!==c?[]:
     img===a?['amelie-bio.png','amelie-bio-pose.png']:
-    img===b?['amelie-artist.png','smart-devices-folder-closed.png']:
+    img===b?['amelie-artist.png','folder-shadowed.png']:
     img===c?['amelie-universe.png']:
     ['folder-case.png','amelie-half-body.png','sparkle-like-decor.png','mobile-apps-card.png','desktop-web-card.png','smart-devices-card.png','brand-design-card.png']
    Promise.all([readable,...files.map(file=>loadStill(stageFile(file)))]).then(()=>{
@@ -1045,17 +1060,21 @@ function cancelChapterWait(){chapterRequest++;clearChapterWait()}
 function preloadSections(){
  if(sectionsRequested)return
  sectionsRequested=true
- for(const [key,name] of [['stage-bg','purple-stage-background.png'],['folder-cover','smart-devices-folder-closed.png'],['folder-case','folder-case.png']]){
+ stage.style.setProperty('--folder-reflection',compactStage?'url("mobile-stage/folder-reflection.webp")':'url("folder-reflection.webp")')
+ for(const [key,name] of [['stage-bg','purple-stage-background.png'],['folder-case','folder-case.png']]){
    stage.style.setProperty('--'+key,'url("'+stageFile(name)+'")')
  }
  stageBackground.fetchPriority='low'
  stageBackground.src=stageFile('purple-stage-background.png')
  stage.classList.add('preloading')
  for(const img of all('img[data-src]')){
-   img.decoding='async'
+   // Paint the bio and work stills with the scene so the first visit has no empty frame.
+   img.decoding=(img===artist||img===folderCover||img.matches('#bioStill img,#reflection img'))?'sync':'async'
    img.fetchPriority='low'
    const file=img.dataset.src
    img.src=img.matches('#artist,#universe img,.folder-art img,.spread img')?stageFile(file):file
+   // Decode in the background before the portrait starts shrinking. Keep sync as a fallback.
+   if(img===artist||img===folderCover)img.decode?.().catch(()=>{})
  }
  if(touchPages)return
  for(const clip of [a,b,useEndWebP?motion:c,useWebP?folderImage:folderClip]){
@@ -2087,6 +2106,9 @@ function stopReel(dest){
  stage.classList.remove('rewinding')
  $('#end').inert=false
  jumpTo(dest)
+ // Apply the queued scene now, before the browser can paint the old end screen.
+ cancelAnimationFrame(frame)
+ render()
 }
 async function rewindHome(){
  if(reduce.matches){jumpTo('home');return}
@@ -2096,8 +2118,13 @@ async function rewindHome(){
    head.pause()
    head.currentTime=0
  }
+ const wait={dest:'rewind'}
+ pendingChapter=wait
+ setChapterIndicator(wait.dest)
+ wait.failTimer=setTimeout(()=>stopReel('home'),45000)
  const ready=await prepareReel()
- if(entrance!=='rewind')return
+ if(pendingChapter!==wait)return
+ clearChapterWait()
  if(!ready){stopReel('home');return}
  $('#end').inert=true
  stage.classList.add('rewinding')
